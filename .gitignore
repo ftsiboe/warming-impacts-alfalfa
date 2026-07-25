@@ -19,6 +19,7 @@ Thumbs.db
 *~
 .vscode/
 .idea/
+*.docx
 
 # ── Data (large; distributed via GitHub Releases / piggyback, not committed) ─
 # Processed inputs and the raw PRISM panels are large .rds files. Fetch them

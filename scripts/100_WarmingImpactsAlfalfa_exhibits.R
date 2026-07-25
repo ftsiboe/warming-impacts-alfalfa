@@ -949,6 +949,19 @@ ggsave("output/exhibits/consensus_avail00_responsiveness.png", Fig_div, dpi = 60
 message("consensus_avail00: ", nrow(sf_div), " counties; median sign-agreement = ",
         round(stats::median(corr_cons$sign_agreement, na.rm = TRUE), 3))
 
+#-------------------------------
+# Sign-agreement diagnostic (Figure S3)  ####
+.sa <- as.data.frame(readRDS("output/availability_associations.rds")$associations)
+.sa <- .sa[!.sa$fip %in% c("0","00000") & .sa$name %in% "avail00" & is.finite(.sa$sign_agreement), ]
+FigSA <- ggplot(.sa, aes(x = 100 * sign_agreement)) +
+  geom_histogram(binwidth = 5, boundary = 100, fill = "#00583D", color = "white") +
+  labs(x = "Specifications agreeing in sign with the consensus (%)",
+       y = "Number of counties",
+       title = "Cross-specification sign agreement of the cattle-inventory responsiveness estimate") +
+  ers_theme() + theme_bw() +
+  theme(panel.grid.minor = element_blank(), plot.title = element_text(size = 11))
+ggsave("output/exhibits/sign_agreement.png", FigSA, dpi = 600, width = 7.5, height = 4.5)
+
 sf_object <- sf::st_as_sf(terra::merge(Counties, corr_cons, by = "fip"))
 sf_object <- sf_object[is.finite(sf_object$consensus), ]
 
@@ -1078,11 +1091,12 @@ ggsave("output/exhibits/predicted_county_impacts_cattle.png",
 # yield: national mean-impacts panel (a, titled) + three-row county map (b); the map's legend
 # sits on TOP, so the map gets the wider share (the colourbar no longer eats the right margin).
 mean_panel  <- readRDS("output/exhibits/figure_data/impacts_mean_ggobj.rds") +
-  labs(title = "National mean yield impact")
+  labs(title = "(a) National mean yield impact") +
+  theme(plot.title = element_text(size = 11, hjust = 0))
 yield_combo <- cowplot::plot_grid(
   mean_panel,
-  outcome_map("(a) Alfalfa yield", "County-level yield impact", legend_pos = "top"),
-  ncol = 2, rel_widths = c(0.82, 1.18), labels = c("(a)", "(b)"), label_size = 12)
+  outcome_map("(a) Alfalfa yield", "(b) County-level yield impact", legend_pos = "top"),
+  ncol = 2, rel_widths = c(0.82, 1.18))
 ggsave("output/exhibits/predicted_mean_and_county_impacts_yield.png",
        yield_combo, dpi = 600, width = 13, height = 8.5)
 

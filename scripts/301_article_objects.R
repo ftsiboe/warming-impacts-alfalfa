@@ -427,6 +427,7 @@ livestock <- list(
   responsiveness       = assert_present(round(el("avail00"), 2), "livestock$responsiveness"),
   own_production       = round(el("prod00"), 2),
   neighbour_production = round(el("prod00_LM"), 2),
+  sign_agreement       = round(stats::median(aa_assoc$sign_agreement[aa_assoc$name == "avail00"], na.rm = TRUE), 3),
   avail_pct_neg_s10    = pct_neg(av, "Estimate_0000"),
   cattle_pct_neg_s10   = pct_neg(ca, "cattleA_0000"))
 

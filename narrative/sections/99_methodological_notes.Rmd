@@ -1,0 +1,8 @@
+<!-- MERGED (2026-07): The Appendix A "Methodological Notes" have been assimilated into
+     the main text:
+       * A.1 Bootstrap inference        -> Section 3.1 (Methods, 03_methods.Rmd);
+       * A.2 GW specification ensemble  -> Section 3.2 (Methods, 03_methods.Rmd);
+       * A.3 Warming-simulation operator -> Section 3.2 (Methods, 03_methods.Rmd);
+       * A.4 Degree-day construction    -> Section 2 (Data, 02_data.Rmd).
+     This file is no longer included by the master article_warming_effects_alfalfa.Rmd
+     and can be deleted. It is retained only as a pointer to where its content went. -->

@@ -275,8 +275,16 @@ relation$DD3_window_min <- round(min(dd3_win), 2)
 ## --- Summary statistics (Table 1) ------------------------------------------
 t1 <- rd_csv("table1.csv")
 sget <- function(v) t1$mean[t1$variable == v][1]
+# Sample span of the estimation panel (written by 100 as sample_years.csv), wired to the
+# abstract/intro/conclusion/Table 1 note so the reported years track the panel rather than
+# a hard-coded literal. Falls back to NA (guardrailed below) if the file is absent.
+sy <- tryCatch(rd_csv("sample_years.csv"), error = function(e) NULL)
 summ <- list(
   n_counties = N_COUNTIES,                   # derived from the panel (see above)
+  year_min   = assert_present(if (is.null(sy)) NA_integer_ else as.integer(sy$year_min[1]),
+                              "summary$year_min"),
+  year_max   = assert_present(if (is.null(sy)) NA_integer_ else as.integer(sy$year_max[1]),
+                              "summary$year_max"),
   rsq        = round(cget("r.squared", PREFERRED_PERIOD, "Estimate"), 3),
   area_mean  = round(sget("area"), 2),
   yield_mean = round(sget("yield"), 2),
@@ -421,6 +429,62 @@ livestock <- list(
   neighbour_production = round(el("prod00_LM"), 2),
   avail_pct_neg_s10    = pct_neg(av, "Estimate_0000"),
   cattle_pct_neg_s10   = pct_neg(ca, "cattleA_0000"))
+
+## --- Guardrails: prose claims about signs, orderings, and significance ------
+# The section prose makes comparative/qualitative claims (degree-day signs and DD3
+# significance in Section 4.1; cluster slope/knot/yield/R-squared orderings in Sections
+# 4.1/5; the positive cattle-inventory responsiveness in Section 4.3). The numeric values
+# are wired to objs, but the comparative WORDING is not; these checks stop the render with
+# a clear message if a re-estimate makes the prose false, so the text is corrected
+# deliberately rather than shipping a contradiction. (Mirrors assert_state_sign above.)
+
+# (a) Degree-day signs + DD3 significance (Results 5.1). Prose: DD1 positive & significant,
+#     DD2 insignificant, DD3 negative & significant at 1% in all six windows.
+if (!(relation$DD1$estimate > 0))
+  stop("guardrail: prose calls the below-lower degree-day coefficient positive, but it is ",
+       signif(relation$DD1$estimate, 3), ". Update Section 4.1.", call. = FALSE)
+if (!(relation$DD3$estimate < 0))
+  stop("guardrail: prose calls the above-upper degree-day coefficient negative, but it is ",
+       signif(relation$DD3$estimate, 3), ". Update Section 4.1.", call. = FALSE)
+if (!(relation$DD1$p_value < 0.10))
+  stop("guardrail: prose calls the below-lower coefficient significant, but p = ",
+       signif(relation$DD1$p_value, 3), ". Update Section 4.1.", call. = FALSE)
+# DD3 negative and significant at the 1% level across all six accumulation windows.
+.dd3_p_all <- vapply(WINDOW_PERIODS, function(per) cget("DD3", per, "p_value"), numeric(1))
+.dd3_e_all <- vapply(WINDOW_PERIODS, function(per) cget("DD3", per, "Estimate"), numeric(1))
+if (!all(.dd3_e_all < 0 & .dd3_p_all < 0.01, na.rm = TRUE))
+  stop("guardrail: prose says DD3 is negative and significant at 1% in all six windows, ",
+       "but that fails for window(s) ",
+       paste(WINDOW_MONTHS[!(.dd3_e_all < 0 & .dd3_p_all < 0.01)], collapse = ", "),
+       " months. Update the Table 2 robustness sentence in Section 4.1.", call. = FALSE)
+
+# (b) Cluster orderings (Results 5.1 / Discussion 6). Prose: Southern harmful-heat slope
+#     most negative, then Humid, then Northern; Desert slope least negative ("almost flat");
+#     Desert has the highest DD3 exposure and highest yield; Desert within-county fit tightest.
+.cl <- clusters
+if (!(.cl$southern$slope < .cl$humid$slope && .cl$humid$slope < .cl$northern$slope))
+  stop("guardrail: prose orders harmful-heat slopes Southern < Humid < Northern (most to ",
+       "least negative), but the data give Southern=", .cl$southern$slope, ", Humid=",
+       .cl$humid$slope, ", Northern=", .cl$northern$slope, ". Update Section 4.1.", call. = FALSE)
+if (!(.cl$desert$slope > max(.cl$southern$slope, .cl$humid$slope, .cl$northern$slope)))
+  stop("guardrail: prose calls the Desert harmful-heat slope the least negative (almost ",
+       "flat), but it is not the largest. Update Sections 4.1/5.", call. = FALSE)
+if (!(.cl$desert$dd3_mean > max(.cl$southern$dd3_mean, .cl$humid$dd3_mean, .cl$northern$dd3_mean)))
+  stop("guardrail: prose calls the Desert's above-upper heat exposure the highest of any ",
+       "cluster, but it is not. Update Sections 4.1/5.", call. = FALSE)
+if (!(.cl$desert$yield > max(.cl$southern$yield, .cl$humid$yield, .cl$northern$yield)))
+  stop("guardrail: prose calls the Desert yield the highest of any cluster, but it is not. ",
+       "Update Section 4.1.", call. = FALSE)
+if (!(.cl$desert$rsq >= max(.cl$southern$rsq, .cl$humid$rsq, .cl$northern$rsq)))
+  stop("guardrail: prose calls the Desert within-county fit the tightest, but its R-squared ",
+       "is not the highest. Update Section 4.1.", call. = FALSE)
+
+# (c) Cattle-inventory responsiveness (Section 3). Prose: positive across nearly the entire
+#     country (median elasticity positive).
+if (!(livestock$responsiveness > 0))
+  stop("guardrail: prose calls cattle-inventory responsiveness positive across nearly the ",
+       "entire country, but the median elasticity is ", livestock$responsiveness,
+       ". Update Section 4.3.", call. = FALSE)
 
 ## --- Assemble + write ------------------------------------------------------
 objs <- list(

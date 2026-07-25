@@ -316,6 +316,13 @@ Cattle <- as.data.frame(readRDS("data/nass_animal_inventory.rds"))
 table1 <- dplyr::full_join(table1,Cattle[c("commodity_year","state_code","county_code","cattle")])
 table1 <- table1[!table1$yield %in% NA,]
 
+# Sample span of the Table 1 estimation panel (min/max commodity year), written out so
+# the article layer (301) can wire the abstract/intro/conclusion/Table 1 note to the
+# actual panel rather than a hard-coded "1951-2022"/"1950-2024" literal.
+sample_years <- data.frame(year_min = min(table1$commodity_year, na.rm = TRUE),
+                           year_max = max(table1$commodity_year, na.rm = TRUE))
+write.csv(sample_years, "output/exhibits/figure_data/sample_years.csv", row.names = FALSE)
+
 table1$area <- table1$area/1000
 table1$cattle <- table1$cattle/1000
 table1$production <- table1$production/1000

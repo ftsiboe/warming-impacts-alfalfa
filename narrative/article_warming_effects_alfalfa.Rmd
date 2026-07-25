@@ -42,6 +42,9 @@ Jisang Yu, Associate Professor, Department of Food and Resource Economics, Korea
 ```{r data, child = "sections/02_data.Rmd"}
 ```
 
+```{r availability, child = "sections/025_availability.Rmd"}
+```
+
 ```{r methods, child = "sections/03_methods.Rmd"}
 ```
 

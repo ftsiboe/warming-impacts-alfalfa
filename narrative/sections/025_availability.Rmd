@@ -1,0 +1,17 @@
+# 3. Forage availability
+
+Because cattle production depends on access to forage, the consequences of warming for alfalfa yields ultimately run through the supply of forage that operations can reach. We therefore introduce a measure of forage availability and characterize how county cattle inventory relates to it before turning to the yield model in Section 4. This measure is what the warming-driven yield changes in Section 5 act upon.
+
+We define alfalfa availability by combining a county's own alfalfa production with the production of nearby counties. For each county $i$, local production $z_i$ is the mean production level over 2002 to 2022 (Figure 1, panel b). The production a county can draw on from its surroundings, $\tilde{z}_i$, is a spatially weighted average of these local values,
+
+$$ \tilde{z}_i = \frac{\sum_{j \in I,\, j \neq i} w_{ij}\, z_j}{\sum_{j \in I,\, j \neq i} w_{ij}}, \qquad (1) $$
+
+with distance-based weights
+
+$$ w_{ij} = \begin{cases} 1 & \text{if } d_{ij} < b, \\ 0 & \text{otherwise,} \end{cases} \qquad (2) $$
+
+where $d_{ij}$ is the Euclidean distance between counties $i$ and $j$ and $b$ is a bandwidth selected by cross-validation. Under this boxcar kernel, county $j$ contributes to county $i$'s neighborhood only when it lies within distance $b$, which keeps the calculation to nearby observations. The kernel can introduce discontinuities as the point of estimation shifts; alternative kernels less prone to this behavior leave our conclusions unchanged. A county's alfalfa availability is then its own production plus what it can draw on nearby, $A_i = z_i + \tilde{z}_i$.
+
+To link availability to livestock, we estimate, for each county, the local relationship between alfalfa availability and cattle inventory by geographically weighted regression, $\hat{\boldsymbol{\beta}}_i = (\mathbf{X}'\mathbf{W}_i\mathbf{X})^{-1}\mathbf{X}'\mathbf{W}_i\mathbf{Y}$, where $\mathbf{X}$ collects availability and a constant, $\mathbf{Y}$ is cattle inventory, and $\mathbf{W}_i$ is the county-specific spatial weight matrix constructed as in Equation (2). This yields an elasticity of cattle inventory with respect to forage availability that varies from county to county.
+
+Figure S1 decomposes this dependence into its two production channels: the elasticity of cattle inventory with respect to a county's own alfalfa production (median `r fmt_num(objs$livestock$own_production, 2)`) and with respect to the production of neighboring counties (median `r fmt_num(objs$livestock$neighbour_production, 2)`). Own-county production is the stronger channel, but positive neighboring-county elasticities are widespread, indicating that operations draw on forage both from within the county and from nearby rather than only where alfalfa is locally abundant. Figure 2 maps the resulting baseline availability (panel a) alongside the overall responsiveness of cattle inventory to it (panel b). Availability follows a pronounced gradient, deepest across the West and northern Plains and thinning to its lowest levels through the South and Southeast. Responsiveness is positive across nearly the entire country (median elasticity `r fmt_num(objs$livestock$responsiveness, 2)`), turning negative only in a scattered handful of counties concentrated in Texas, New Mexico, and the southern Plains. Together these confirm that livestock operations are sited to secure sufficient forage rather than the highest per-acre yields, a dependence that makes the warming-driven supply changes examined in Section 5 consequential for the sector.

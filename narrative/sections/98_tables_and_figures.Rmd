@@ -27,34 +27,36 @@ knitr::kable(objs$coef$tab, row.names = FALSE)
 
 ![Figure 1](../output/exhibits/spatial_Rep.png)
 
-**Figure 2. Decomposition of Cattle-Inventory Responsiveness into Own-County and Neighboring Production**
+**Figure 2. Baseline Alfalfa Availability and the Responsiveness of Cattle Inventory to Availability**
 
-![Figure 2](../output/exhibits/associations.png)
+![Figure 2](../output/exhibits/availability_cattle.png)
 
-**Figure 3. Baseline Alfalfa Availability and the Responsiveness of Cattle Inventory to Availability**
+**Figure 3. Nonlinear Relation Between Temperature and U.S. Alfalfa Yields (1951-2022)**
 
-![Figure 3](../output/exhibits/availability_cattle.png)
+![Figure 3](../output/exhibits/Nonlinear_Relation.png)
 
-**Figure 4. Distribution of Regression Variables**
+**Figure 4. Agro-Climatic Clusters: Estimated Temperature Thresholds and Degree-Day Responses**
 
-![Figure 4](../output/exhibits/regression_variables.png)
+![Figure 4](../output/exhibits/cluster_knot_outcomes.png)
 
-**Figure 5. Nonlinear Relation Between Temperature and U.S. Alfalfa Yields (1951-2022)**
+**Figure 5. Predicted Alfalfa Yield Impacts: National Means and County-Level Detail**
 
-![Figure 5](../output/exhibits/Nonlinear_Relation.png)
+![Figure 5](../output/exhibits/predicted_mean_and_county_impacts_yield.png)
 
-**Figure 6. Agro-Climatic Clusters: Estimated Temperature Thresholds and Degree-Day Responses**
+**Figure 6. Predicted County-Level Alfalfa Availability Impacts by Warming Scenario**
 
-![Figure 6](../output/exhibits/cluster_knot_outcomes.png)
+![Figure 6](../output/exhibits/predicted_county_impacts_availability.png)
 
-**Figure 7. Predicted Alfalfa Yield Impacts: National Means and County-Level Detail**
+**Figure 7. Predicted County-Level Cattle Inventory Impacts by Warming Scenario**
 
-![Figure 7](../output/exhibits/predicted_mean_and_county_impacts_yield.png)
+![Figure 7](../output/exhibits/predicted_county_impacts_cattle.png)
 
-**Figure 8. Predicted County-Level Alfalfa Availability Impacts by Warming Scenario**
+# Supplementary Material
 
-![Figure 8](../output/exhibits/predicted_county_impacts_availability.png)
+**Figure S1. Decomposition of Cattle-Inventory Responsiveness into Own-County and Neighboring Production**
 
-**Figure 9. Predicted County-Level Cattle Inventory Impacts by Warming Scenario**
+![Figure S1](../output/exhibits/associations.png)
 
-![Figure 9](../output/exhibits/predicted_county_impacts_cattle.png)
+**Figure S2. Distribution of Regression Variables**
+
+![Figure S2](../output/exhibits/regression_variables.png)

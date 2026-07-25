@@ -350,6 +350,7 @@ for (i in seq_len(nrow(ck))) {
     yield    = round(ck$yield[i], 2),
     cattle   = round(ck$cattle[i], 1),
     acres    = round(ck$acres[i], 0),
+    n_county = round(ck$n_county[i]),
     rsq      = round(ck$R[i], 2))
 }
 

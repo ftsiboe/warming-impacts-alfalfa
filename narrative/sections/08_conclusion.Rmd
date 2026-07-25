@@ -1,4 +1,4 @@
-# 6. Conclusion
+# 7. Conclusion
 
 The study addresses two questions: whether warming temperatures have a measurable effect on U.S. alfalfa hay yields, and whether projected warming will shift the geographic distribution of alfalfa production. This was completed using a county-level panel of the contiguous U.S. spanning 1951-2022 within a piecewise degree-day framework. The study found that temperatures between `r fmt_degC(objs$knots$lower)` and `r fmt_degC(objs$knots$upper)` modestly improve yields, while temperatures above `r fmt_degC(objs$knots$upper)` reduce yields at an increasing rate. Nationally, alfalfa yields decline by `r fmt_abs_pct(objs$impact$s05)` under +0.5°C, deepening to `r fmt_abs_pct(objs$impact$s30)` under +3°C. The results are robust across different baseline climate periods and growing-season window lengths.
 

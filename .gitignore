@@ -53,3 +53,4 @@ narrative/*.toc
 
 # NOTE: kept ON PURPOSE — narrative/reference.docx (style ref),
 # narrative/references.bib, and everything under narrative/sections/.
+*.zip

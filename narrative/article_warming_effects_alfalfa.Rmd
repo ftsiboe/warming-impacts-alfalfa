@@ -1,5 +1,5 @@
 ---
-title: "Temperature-Induced Yield Impacts and Geographic Shifts in US Alfalfa Production"
+title: "Climate Warming, Alfalfa Yields, and the Geographic Exposure of United States Cattle Production"
 date: "`r format(Sys.Date(), '%B %Y')`"
 output:
   word_document:
@@ -23,15 +23,22 @@ knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
 # objs$... throughout the section children. Figures are pre-rendered into
 # ../output/exhibits/ by scripts/100_WarmingImpactsAlfalfa_exhibits.R.
 objs <- jsonlite::fromJSON("article_objects.json")
+ARTICLE_BLIND <- isTRUE(as.logical(Sys.getenv("ARTICLE_BLIND", "FALSE")))
 ```
 
-Francis Tsiboe\*, Program Leader, Agricultural Risk Policy Center, North Dakota State University\
-Hannah Shear, Assistant Professor, Department of Agricultural Economics, Oklahoma State University\
-Walker Davis, Graduate Student, Department of Agricultural Economics, Oklahoma State University\
-Jesse Tack, Professor, Department of Agricultural Economics, Kansas State University\
-Jisang Yu, Associate Professor, Department of Food and Resource Economics, Korea University
+```{r author, results = "asis"}
+# BLINDED: scripts/302 sets ARTICLE_BLIND=TRUE for the double-blind render (BLIND_PDF in
+# run_article.R), which drops this author block and the Acknowledgment; nothing else changes.
+if (!ARTICLE_BLIND)
+  cat("Francis Tsiboe\\*, Program Leader, Agricultural Risk Policy Center, North Dakota State University\\\n",
+      "Hannah Shear, Assistant Professor, Department of Agricultural Economics, Oklahoma State University\\\n",
+      "Walker Davis, Graduate Student, Department of Agricultural Economics, Oklahoma State University\\\n",
+      "Jesse Tack, Professor, Department of Agricultural Economics, Kansas State University",
+      "\n\n\\* Corresponding author: ftsiboe@hotmail.com\n", sep = "")
+```
 
-\* Corresponding author: ftsiboe@hotmail.com
+```{r acknowledgment, child = "sections/00a_acknowledgment.Rmd", eval = !ARTICLE_BLIND}
+```
 
 ```{r abstract, child = "sections/00_abstract.Rmd"}
 ```
@@ -48,10 +55,7 @@ Jisang Yu, Associate Professor, Department of Food and Resource Economics, Korea
 ```{r results, child = "sections/04_results.Rmd"}
 ```
 
-```{r discussion, child = "sections/05_discussion.Rmd"}
-```
-
-```{r conclusion, child = "sections/08_conclusion.Rmd"}
+```{r discussion, child = "sections/05_discussion_conclusions.Rmd"}
 ```
 
 # References

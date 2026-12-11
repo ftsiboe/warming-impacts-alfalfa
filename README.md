@@ -1,6 +1,6 @@
 <!-- README.md is generated from README.Rmd. Please edit that file, then knit. -->
 
-# Temperature-Induced Yield Impacts and Geographic Shifts in US Alfalfa Production
+# Climate Warming, Alfalfa Yields, and the Geographic Exposure of United States Cattle Production
 
 Replication project for a study quantifying how warming temperatures affect
 county-level alfalfa (and other hay) yields across the contiguous United States,
@@ -9,9 +9,8 @@ alfalfa production.
 
 **Authors:** Francis Tsiboe (ftsiboe@hotmail.com; corresponding), Agricultural Risk
 Policy Center, North Dakota State University; Hannah Shear and Walker Davis, Department
-of Agricultural Economics, Oklahoma State University; Jesse Tack, Department of
-Agricultural Economics, Kansas State University; and Jisang Yu, Department of Food and
-Resource Economics, Korea University.
+of Agricultural Economics, Oklahoma State University; and Jesse Tack, Department of
+Agricultural Economics, Kansas State University.
 
 ## What the study does
 

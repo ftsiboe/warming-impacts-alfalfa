@@ -58,7 +58,7 @@ knitr::kable(objs$coef$tab, row.names = FALSE)
 
 ![Figure 3](../output/exhibits/cluster_knot_outcomes.png)
 
-*Notes: Counties are partitioned into four agro-climatic clusters by k-means clustering on standardized climatic and county-scale features. The central map shows cluster membership; the surrounding panels report each cluster's estimated lower and upper temperature thresholds, its degree-day slopes (×10³), and its mean yield, cattle inventory, harvested acres, within-county R-squared, and cross-validation error, alongside a full-sample reference bar. Cluster estimates come from the cluster-specific piecewise degree-day model.*
+*Notes: Counties are partitioned into four agro-climatic clusters by k-means clustering on standardized climatic and county-scale features. The central map shows cluster membership; the surrounding panels report each cluster's estimated lower and upper temperature thresholds, its degree-day slopes (×10^−3^), and its mean yield, cattle inventory, harvested acres, within-county R-squared, and cross-validation error, alongside a full-sample reference bar. Cluster estimates come from the cluster-specific piecewise degree-day model.*
 
 ```{=openxml}
 <w:p><w:pPr><w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="326"/></w:sectPr></w:pPr></w:p>
@@ -82,29 +82,47 @@ knitr::kable(objs$coef$tab, row.names = FALSE)
 
 \newpage
 
-# Supplementary Material
+**Figure 6. Alfalfa Yield Impacts and U.S. Cattle Inventory under Uniform Warming**
 
-**Figure S1. Decomposition of Cattle-Inventory Responsiveness into Own-County and Neighboring Production**
+![Figure 6](../output/exhibits/cattle_exposure.png)
 
-![Figure S1](../output/exhibits/associations.png)
-
-*Notes: County-level elasticities of cattle inventory with respect to (a) total alfalfa availability, (b) a county's own production, and (c) the production of neighboring counties, estimated by geographically weighted regression; values are per-county medians across the 50 kernel × distance-metric specifications.*
+*Notes: Panel (a) averages the predicted county alfalfa yield changes under each uniform warming scenario twice: weighted by alfalfa harvested acres (green; the national impacts of Figure 4) and by county cattle inventory (red). Shaded bands are 95% year-block bootstrap intervals for each average; because both averages are computed from the same draws, the gap between them is estimated more precisely than the overlap of the bands suggests (Section 4.4). Panel (b) gives the share of U.S. cattle inventory (red) and of alfalfa acres (green) in counties whose yield falls by at least 5%. Panel (c) maps each county's yield change under +1°C (gain, loss of 0–5%, loss of at least 5%) against its cattle density (terciles of cattle per square mile, split at `r objs$cattle_exposure$map$dens_low` and `r objs$cattle_exposure$map$dens_high` head); numbers in the legend cells are the share of U.S. cattle in each class. Density is used for display only; all averages and shares are weighted by head counts. Grey counties have no cattle or no estimate.*
 
 \newpage
 
-**Figure S2. Distribution of Regression Variables**
+# Supplementary Material
 
-![Figure S2](../output/exhibits/regression_variables.png)
+**Table S1: Cattle-weighted alfalfa yield change by local alfalfa supply per head of cattle**
+
+```{r tableS1}
+knitr::kable(objs$cattle_exposure$tab_s1, row.names = FALSE)
+```
+
+*Notes: Counties with cattle are split into four equal-count groups by alfalfa production per head of cattle (2002–2022 averages). Yield changes are cattle-weighted averages of the predicted county impacts, relative to the 1991–2020 baseline. Previously panel (d) of Figure 6.*
+
+\newpage
+
+**Figure S1. Distribution of Regression Variables**
+
+![Figure S1](../output/exhibits/regression_variables.png)
 
 *Notes: Year-by-year distributions across counties (boxplots) of the regression variables: (a) alfalfa yield (tons per acre); (b) beneficial degree-days below `r fmt_degC(objs$knots$lower)`; (c) mid-range degree-days between `r fmt_degC(objs$knots$lower)` and `r fmt_degC(objs$knots$upper)`; (d) harmful degree-days above `r fmt_degC(objs$knots$upper)`; and (e) growing-season precipitation (inches).*
 
 \newpage
 
-**Figure S3. Cross-Specification Sign Agreement of the Cattle-Inventory Responsiveness Estimate**
+**Figure S2. Cross-Specification Sign Agreement of the Cattle-Inventory Responsiveness Estimate**
 
-![Figure S3](../output/exhibits/sign_agreement.png)
+![Figure S2](../output/exhibits/sign_agreement.png)
 
 *Notes: Distribution across counties of the share of the 50 kernel × distance-metric specifications whose estimated cattle-inventory responsiveness agrees in sign with the per-county consensus (median). Mass near 100% indicates that the sign of the estimate is stable to the choice of spatial weighting.*
+
+\newpage
+
+**Figure S3. Decomposition of Cattle-Inventory Responsiveness into Own-County and Neighboring Production**
+
+![Figure S3](../output/exhibits/associations.png)
+
+*Notes: County-level elasticities of cattle inventory with respect to (a) total alfalfa availability, (b) a county's own production, and (c) the production of neighboring counties, estimated by geographically weighted regression; values are per-county medians across the 50 kernel × distance-metric specifications.*
 
 \newpage
 

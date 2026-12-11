@@ -1,0 +1,5 @@
+<!-- Left out of the blinded (double-blind review) render; see the author chunk in the master Rmd. -->
+
+# Acknowledgment
+
+The authors gratefully acknowledge the National Agricultural Statistics Service (NASS), PRISM Climate Group, Professor Wolfram Schlenker, and the Natural Resources Conservation Service (NRCS) for the datasets used in this study. The authors are also grateful for data processing on the Beocat Research Cluster at Kansas State University. We thank Jisang Yu (Department of Food and Resource Economics, Korea University) for useful feedback on this work. The views expressed in this publication are solely those of the authors and do not reflect the official positions or policies of their affiliated institutions.

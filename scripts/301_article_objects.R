@@ -11,6 +11,7 @@
 #   output/exhibits/figure_data/table1.csv     summary statistics (Table 1)
 #   output/exhibits/figure_data/spatial_Rep.csv state production/inventory means
 #   output/exhibits/figure_data/regression_coefficients.csv  (Table 2)
+#   output/summary/summary_cattle_exposure.rds   cattle- vs acreage-weighted impacts (010)
 #
 # Sourced after 300_article_helpers.R. Run from the repository ROOT via run_article.R.
 # Uses base R + data.table + jsonlite.
@@ -214,9 +215,11 @@ relation$ppt_turning_point <- round(-b_ppt / (2 * b_ppt2), 3)
 
 ## --- Regression table (Table 2: coefficients x six aggregation windows) -----
 coef_raw <- rd_csv("regression_coefficients.csv")
-# County count derived from the preferred national spec (unique county fips, excluding
-# the county_code == 0 national aggregate) rather than hard-coded, so it tracks the panel.
-N_COUNTIES <- length(unique(
+# Counties covered by the warming SIMULATIONS (unique county fips with a predicted impact,
+# excluding the county_code == 0 aggregates). This is NOT the estimation sample: 005 assigns
+# every county with climate data to an agro-climatic cluster, including counties with too
+# few yield records to enter the regression, and 007 simulates impacts for all of them.
+N_COUNTIES_SIM <- length(unique(
   iy[crop == PREFERRED_CROP & period == PREFERRED_PERIOD &
        climate_base == PREFERRED_BASE & county_code != 0, fip]))
 star <- function(p) ifelse(is.na(p) | p >= 0.10, "",
@@ -225,6 +228,11 @@ cget <- function(nm, per, col) {
   v <- coef_raw[[col]][coef_raw$name == nm & coef_raw$period == per]
   if (length(v) == 0) NA_real_ else v[1]
 }
+# ESTIMATION-sample county count: counties in the preferred-window regression (n_farms in
+# 007's piecewise table). This is the sample described in the Data section and Table 1;
+# the four cluster counts in Methods sum to it.
+N_COUNTIES <- as.integer(assert_present(cget("n_farms", PREFERRED_PERIOD, "Estimate"),
+                                        "n_farms (estimation counties)"))
 # Coefficients and SEs are reported x1000 (matching the manuscript scale).
 cell_coef <- function(nm, per) {
   e <- cget(nm, per, "Estimate"); se <- cget(nm, per, "StdError"); p <- cget(nm, per, "p_value")
@@ -255,7 +263,8 @@ coef_rows <- list(
 mk <- function(nm, kind) vapply(WINDOW_PERIODS, function(per)
   switch(kind, coef = cell_coef(nm, per), int = cell_int(nm, per),
                num = cell_num(nm, per),  test = cell_test(nm, per),
-               cty = formatC(N_COUNTIES, big.mark = ",")), character(1))
+               cty = formatC(cget("n_farms", per, "Estimate"), format = "d", big.mark = ",")),
+         character(1))
 coef_tab <- as.data.frame(
   do.call(rbind, lapply(coef_rows, function(r) c(r[1], mk(r[2], r[3])))),
   stringsAsFactors = FALSE)
@@ -280,11 +289,13 @@ sget <- function(v) t1$mean[t1$variable == v][1]
 # a hard-coded literal. Falls back to NA (guardrailed below) if the file is absent.
 sy <- tryCatch(rd_csv("sample_years.csv"), error = function(e) NULL)
 summ <- list(
-  n_counties = N_COUNTIES,                   # derived from the panel (see above)
+  n_counties = N_COUNTIES,                   # estimation sample (n_farms, see above)
+  n_counties_sim = N_COUNTIES_SIM,           # counties with simulated warming impacts
   year_min   = assert_present(if (is.null(sy)) NA_integer_ else as.integer(sy$year_min[1]),
                               "summary$year_min"),
   year_max   = assert_present(if (is.null(sy)) NA_integer_ else as.integer(sy$year_max[1]),
                               "summary$year_max"),
+  n_years    = as.integer(assert_present(cget("n_year", PREFERRED_PERIOD, "Estimate"), "n_year")),  # distinct years in the regression
   rsq        = round(cget("r.squared", PREFERRED_PERIOD, "Estimate"), 3),
   area_mean  = round(sget("area"), 2),
   yield_mean = round(sget("yield"), 2),
@@ -431,6 +442,83 @@ livestock <- list(
   avail_pct_neg_s10    = pct_neg(av, "Estimate_0000"),
   cattle_pct_neg_s10   = pct_neg(ca, "cattleA_0000"))
 
+## --- Cattle exposure to yield losses (summary_cattle_exposure.rds, script 010) ----
+# Section 4.4 / Figure 6 and the headline numbers in the abstract, introduction and
+# Section 5: acreage- vs cattle-weighted national yield change, share of U.S. cattle by
+# county yield-change bin, the largest herds, and quartiles of alfalfa per head of cattle.
+ce <- readRDS(file.path(SUMMARY, "summary_cattle_exposure.rds"))
+.ce_w <- as.data.table(ce$weighted); .ce_t <- as.data.table(ce$thresholds)
+.ce_q <- as.data.table(ce$quartiles); .ce_qi <- as.data.table(ce$quartile_impact)
+.ce_by <- function(dt, col, scen) dt[abs(scenario - scen) < 1e-8, get(col)][1]
+cattle_exposure <- list(cattle_w = list(), cattle_w_est = list(), acre_w = list(), share_loss5 = list(), acre_share_loss5 = list(),
+                        share_loss10 = list(), share_gain = list(),
+                        q_lowest = list(), q_low = list(), q_high = list(), q_highest = list())
+for (i in seq_along(SCENARIOS)) {
+  k <- SCEN_KEYS[i]; s <- SCENARIOS[i]
+  cattle_exposure$cattle_w[[k]]     <- assert_present(round(.ce_by(.ce_w, "cattle_w", s), 2), paste0("cattle_exposure$cattle_w$", k))
+  cattle_exposure$acre_w[[k]]       <- round(.ce_by(.ce_w, "acre_w", s), 2)
+  cattle_exposure$cattle_w_est[[k]] <- round(.ce_by(.ce_w, "cattle_w_est", s), 2)
+  cattle_exposure$share_loss5[[k]]  <- round(.ce_by(.ce_t, "share_loss5", s), 0)
+  cattle_exposure$share_loss10[[k]] <- round(.ce_by(.ce_t, "share_loss10", s), 0)
+  cattle_exposure$share_gain[[k]]   <- round(.ce_by(.ce_t, "share_gain", s), 0)
+  cattle_exposure$acre_share_loss5[[k]] <- round(.ce_by(.ce_t, "acre_share_loss5", s), 0)
+  for (q in c("Lowest", "Low", "High", "Highest"))
+    cattle_exposure[[paste0("q_", tolower(q))]][[k]] <-
+      round(.ce_qi[quartile == q & abs(scenario - s) < 1e-8, cattle_w][1], 1)
+}
+cattle_exposure$ratio_min       <- round(min(.ce_w$cattle_w / .ce_w$acre_w), 2)
+# Within-draw gap (cattle- minus acreage-weighted loss) from 010's bootstrap block
+cattle_exposure$gap_lo <- list(); cattle_exposure$gap_hi <- list()
+for (i in seq_along(SCENARIOS)) {
+  cattle_exposure$gap_lo[[SCEN_KEYS[i]]] <- round(.ce_by(.ce_w, "gap_lo", SCENARIOS[i]), 1)
+  cattle_exposure$gap_hi[[SCEN_KEYS[i]]] <- round(.ce_by(.ce_w, "gap_hi", SCENARIOS[i]), 1)
+}
+cattle_exposure$share_gap_neg_min   <- assert_present(min(.ce_w$share_gap_neg), "cattle_exposure$share_gap_neg")
+cattle_exposure$share_ratio_gt2_min <- round(100 * min(.ce_w$share_ratio_gt2), 0)
+cattle_exposure$n_boot              <- as.integer(max(.ce_w$n_boot))
+cattle_exposure$top_n           <- ce$top_counties$n
+cattle_exposure$top_n_loss5     <- ce$top_counties$n_loss5
+cattle_exposure$per_head_q1_max <- round(.ce_q[quartile == "Lowest",  per_head_max], 2)
+cattle_exposure$per_head_q4_min <- round(.ce_q[quartile == "Highest", per_head_min], 2)
+cattle_exposure$per_head_q2_max <- round(.ce_q[quartile == "Low",     per_head_max], 2)
+cattle_exposure$q1_cattle_share <- round(.ce_q[quartile == "Lowest",  cattle_share], 0)
+cattle_exposure$coverage        <- ce$coverage
+# Table S1: cattle-weighted yield change by quartile of alfalfa produced per head of cattle
+.qs <- .ce_q[order(match(quartile, c("Lowest", "Low", "High", "Highest")))]
+.qi <- function(q, s) .ce_qi[quartile == q & abs(scenario - s) < 1e-8, cattle_w][1]
+cattle_exposure$tab_s1 <- stats::setNames(data.frame(
+  as.character(.qs$quartile),
+  sprintf("%s\u2013%s", formatC(.qs$per_head_min, format = "f", digits = 2),
+                        formatC(.qs$per_head_max, format = "f", digits = 2)),
+  formatC(.qs$n_counties, format = "d", big.mark = ","),
+  formatC(.qs$cattle_share, format = "f", digits = 1),
+  formatC(vapply(as.character(.qs$quartile), .qi, numeric(1), s = 1.0), format = "f", digits = 1),
+  formatC(vapply(as.character(.qs$quartile), .qi, numeric(1), s = 3.0), format = "f", digits = 1),
+  stringsAsFactors = FALSE),
+  c("Alfalfa per head (county quartile)", "Tons of alfalfa per head", "Counties",
+    "Share of U.S. cattle (%)", "Yield change, +1\u00B0C (%)", "Yield change, +3\u00B0C (%)"))
+# Figure 6c bivariate map (+1 C): % of U.S. cattle in each yield-class x density-tercile cell
+.mc <- as.data.table(ce$map_cells)
+cattle_exposure$map <- list(
+  dense_loss5   = round(.mc[yc == 3 & xc == 3, cattle_share], 0),
+  dense_loss05  = round(.mc[yc == 3 & xc == 2, cattle_share], 0),
+  dens_low      = round(ce$dens_breaks[1], 0),
+  dens_high     = round(ce$dens_breaks[2], 0))
+# state shares of U.S. cattle / alfalfa acres (introduction), keyed by USPS code
+.ss <- as.data.table(ce$state_shares)
+cattle_exposure$state_share <- list()
+for (j in seq_len(nrow(.ss))) {
+  .ab <- st_map[as.character(.ss$state_code[j])]
+  if (!is.na(.ab)) cattle_exposure$state_share[[.ab]] <-
+    list(cattle = round(.ss$cattle_share[j], 1), acres = round(.ss$acre_share[j], 1))
+}
+
+# Acreage-weighted values in 010 come from the same 007 national row as objs$impact.
+if (!isTRUE(all.equal(unname(unlist(cattle_exposure$acre_w)),
+                      round(unname(unlist(impact[SCEN_KEYS])), 2), tolerance = 1e-6)))
+  stop("guardrail: 010's acreage-weighted national impacts differ from objs$impact. ",
+       "Re-run 010 after 008.", call. = FALSE)
+
 ## --- Guardrails: prose claims about signs, orderings, and significance ------
 # The section prose makes comparative/qualitative claims (degree-day signs and DD3
 # significance in Section 4.1; cluster slope/knot/yield/R-squared orderings in Sections
@@ -487,6 +575,33 @@ if (!(livestock$responsiveness > 0))
        "entire country, but the median elasticity is ", livestock$responsiveness,
        ". Update Section 4.3.", call. = FALSE)
 
+# (d) Cattle exposure (Sections 4.4 / 5, abstract). Prose: the cattle-weighted loss is
+#     "more than twice" the acreage-weighted one in every scenario, and losses shrink
+#     monotonically from the lowest to the highest alfalfa-per-head quartile.
+if (!(cattle_exposure$ratio_min > 2))
+  stop("guardrail: prose says the cattle-weighted loss is more than twice the acreage-",
+       "weighted loss in every scenario, but the smallest ratio is ",
+       cattle_exposure$ratio_min, ". Update Sections 4.4/5.", call. = FALSE)
+# Prose (4.4): "the gap between the two is negative in every bootstrap draw".
+if (!(cattle_exposure$share_gap_neg_min == 1))
+  stop("guardrail: prose says the cattle-weighted loss exceeds the acreage-weighted loss in every ",
+       "bootstrap draw, but in some scenario only ", round(100 * cattle_exposure$share_gap_neg_min, 1),
+       "% of draws agree. Update Section 4.4.", call. = FALSE)
+# Prose (4.4, Figure 6b): the cattle share in counties losing >= 5% exceeds the acreage share.
+for (k in c("s10", "s30"))
+  if (!(cattle_exposure$share_loss5[[k]] > cattle_exposure$acre_share_loss5[[k]]))
+    stop("guardrail: prose contrasts a larger share of cattle than of alfalfa acres in counties ",
+         "losing >= 5%, but under ", k, " the cattle share is ", cattle_exposure$share_loss5[[k]],
+         "% and the acreage share ", cattle_exposure$acre_share_loss5[[k]], "%.", call. = FALSE)
+for (k in c("s10", "s30")) {
+  .qv <- c(cattle_exposure$q_lowest[[k]], cattle_exposure$q_low[[k]],
+           cattle_exposure$q_high[[k]], cattle_exposure$q_highest[[k]])
+  if (is.unsorted(.qv))
+    stop("guardrail: prose says cattle-weighted losses shrink from the lowest to the ",
+         "highest alfalfa-per-head quartile, but under ", k, " they are ",
+         paste(.qv, collapse = ", "), ". Update Section 4.4.", call. = FALSE)
+}
+
 ## --- Assemble + write ------------------------------------------------------
 objs <- list(
   meta = list(
@@ -497,7 +612,8 @@ objs <- list(
   relation = relation, coef = coef, impact = impact,
   impact_state = impact_state, county_share = county_share, spatial = spatial,
   baseline = baseline, window = window, assoc = assoc, clusters = clusters,
-  impact_avail = impact_avail, impact_cattle = impact_cattle, livestock = livestock)
+  impact_avail = impact_avail, impact_cattle = impact_cattle, livestock = livestock,
+  cattle_exposure = cattle_exposure)
 
 jsonlite::write_json(objs, OBJECTS_JSON, pretty = TRUE, auto_unbox = TRUE, digits = NA)
 message("301_article_objects: wrote ", OBJECTS_JSON,

@@ -7,7 +7,7 @@ study_environment <- readRDS("data/study_environment.rds")
 invisible(lapply(list.files("scripts/helpers", pattern = "[.]R$", full.names = TRUE), source))
 sysname <- tolower(as.character(Sys.info()[["sysname"]]))
 if(grepl("windows", sysname)){
-  devtools::load_all(file.path(dirname(dirname(getwd())),"packages/gwkit"))
+  devtools::load_all("C:/Users/ftsib/Dropbox (Personal)/GitHub/packages/gwkit")
 }else{
   devtools::load_all(file.path(dirname(getwd()),"packages/gwkit"))
 }
@@ -168,7 +168,7 @@ Fig1 <- cowplot::plot_grid(
   ncol=2, align="v",rel_heights=c(1,1,1,1),
   greedy=F)
 
-ggsave("output/exhibits/spatial_Rep.png", Fig1, dpi = 600,width = 10, height = 7)
+save_exhibit("output/exhibits/spatial_Rep.png", Fig1, dpi = 600,width = 10, height = 7)
 
 #-------------------------------
 # Regression variables       ####
@@ -210,7 +210,7 @@ DD1 <- ggplot(data=data, aes(x=commodity_year, y=DD1,group = commodity_year)) +
         plot.caption = element_text(size=11,hjust = 0 ,vjust = 0, face = "italic"),
         strip.text = element_text(size = 12),
         strip.background = element_rect(fill = "white", colour = "black", size = 1))
-ggsave("output/exhibits/DD1.png", DD1, dpi = 600,width = 9, height = 6)
+save_exhibit("output/exhibits/DD1.png", DD1, dpi = 600,width = 9, height = 6)
 
 # Degree Days 2
 DD2 <- ggplot(data=data, aes(x=commodity_year, y=DD2,group = commodity_year)) +
@@ -232,7 +232,7 @@ DD2 <- ggplot(data=data, aes(x=commodity_year, y=DD2,group = commodity_year)) +
         plot.caption = element_text(size=11,hjust = 0 ,vjust = 0, face = "italic"),
         strip.text = element_text(size = 12),
         strip.background = element_rect(fill = "white", colour = "black", size = 1))
-ggsave("output/exhibits/DD2.png", DD2, dpi = 600,width = 9, height = 6)
+save_exhibit("output/exhibits/DD2.png", DD2, dpi = 600,width = 9, height = 6)
 
 # Degree Days 3
 DD3 <- ggplot(data=data, aes(x=commodity_year, y=DD3,group = commodity_year)) +
@@ -254,7 +254,7 @@ DD3 <- ggplot(data=data, aes(x=commodity_year, y=DD3,group = commodity_year)) +
         plot.caption = element_text(size=11,hjust = 0 ,vjust = 0, face = "italic"),
         strip.text = element_text(size = 12),
         strip.background = element_rect(fill = "white", colour = "black", size = 1))
-ggsave("output/exhibits/DD3.png", DD3, dpi = 600,width = 9, height = 6)
+save_exhibit("output/exhibits/DD3.png", DD3, dpi = 600,width = 9, height = 6)
 
 # Precipitation
 ppt <- ggplot(data=data, aes(x=commodity_year, y=ppt,group = commodity_year)) +
@@ -276,7 +276,7 @@ ppt <- ggplot(data=data, aes(x=commodity_year, y=ppt,group = commodity_year)) +
         plot.caption = element_text(size=11,hjust = 0 ,vjust = 0, face = "italic"),
         strip.text = element_text(size = 12),
         strip.background = element_rect(fill = "white", colour = "black", size = 1))
-ggsave("output/exhibits/ppt.png", ppt, dpi = 600,width = 9, height = 6)
+save_exhibit("output/exhibits/ppt.png", ppt, dpi = 600,width = 9, height = 6)
 
 
 # Yield
@@ -298,11 +298,11 @@ yield <- ggplot(data=data[data$yield<15,], aes(x=commodity_year, y=yield,group =
         plot.caption = element_text(size=11,hjust = 0 ,vjust = 0, face = "italic"),
         strip.text = element_text(size = 12),
         strip.background = element_rect(fill = "white", colour = "black", size = 1))
-ggsave("output/exhibits/yield.png", yield, dpi = 600,width = 9, height = 6)
+save_exhibit("output/exhibits/yield.png", yield, dpi = 600,width = 9, height = 6)
 
 fig <- cowplot::plot_grid(DD1 , DD2 , DD3,ppt,ncol=2, align="v",greedy=F)
 fig <- cowplot::plot_grid(yield,fig,ncol=1, align="h",rel_heights=c(0.5,1),greedy=F)
-ggsave("output/exhibits/regression_variables.png", fig, dpi = 600,width = 8, height = 11)
+save_exhibit("output/exhibits/regression_variables.png", fig, dpi = 600,width = 8, height = 11)
 
 
 nass_county <- as.data.frame(readRDS("data/nass_hay_production.rds"))
@@ -460,9 +460,9 @@ p_tmax  <- mk("Tmax",     "Upper knot: Tmax (°C)", 0, chipv("Tmax"))
 p_dd1v  <- mk("DD1_mean", "Degree-day (below Tmin): mean", 0, chipv("DD1"))
 p_dd2v  <- mk("DD2_mean", "Degree-day (Tmin to Tmax): mean", 0, chipv("DD2"))
 p_dd3v  <- mk("DD3_mean", "Degree-day (above Tmax): mean", 0, chipv("DD3"))
-p_dd1s  <- mk("DD1_slope","Degree-day (below Tmin): slope (x10^3)", 2, chipb("&beta;<sub>1</sub>"))
-p_dd2s  <- mk("DD2_slope","Degree-day (Tmin to Tmax): slope (x10^3)", 2, chipb("&beta;<sub>2</sub>"))
-p_dd3s  <- mk("DD3_slope","Degree-day (above Tmax): slope (x10^3)", 2, chipb("&beta;<sub>3</sub>"))
+p_dd1s  <- mk("DD1_slope","Degree-day (below Tmin): slope (x10^-3)", 2, chipb("&beta;<sub>1</sub>"))
+p_dd2s  <- mk("DD2_slope","Degree-day (Tmin to Tmax): slope (x10^-3)", 2, chipb("&beta;<sub>2</sub>"))
+p_dd3s  <- mk("DD3_slope","Degree-day (above Tmax): slope (x10^-3)", 2, chipb("&beta;<sub>3</sub>"))
 p_yield <- mk("yield",    "Yield (tons/acre)", 1, chipv("&#563;"))
 p_catt  <- mk("cattle",   "Cattle inventory (1,000 head)", 0)
 p_acres <- mk("acres",    "Alfalfa acres in cluster (1,000 acres)", 0)
@@ -543,7 +543,7 @@ fig <- p_eqn + p_acres + p_yield + p_catt + p_dd1v +
        p_dd3s + p_dd2s + p_dd1s  + p_tmax + p_tmin +
        patchwork::wrap_elements(gmap) +
        plot_layout(design = design)
-ggsave("output/exhibits/cluster_knot_outcomes.png", fig, width = 13, height = 8, dpi = 300)
+save_exhibit("output/exhibits/cluster_knot_outcomes.png", fig, width = 13, height = 8, dpi = 300)
 
 #-------------------------------
 # Nonlinear Relation         ####
@@ -639,7 +639,7 @@ fig <- cowplot::plot_grid(fig.a + theme(plot.margin=unit(c(0.05,0.5,-1,0.5), "cm
                           ncol=1, align="v",rel_heights=c(1, 0.60),
                           greedy=F)
 
-ggsave("output/exhibits/Nonlinear_Relation.png", fig, dpi = 600,width = 6.7, height = 7.5)
+save_exhibit("output/exhibits/Nonlinear_Relation.png", fig, dpi = 600,width = 6.7, height = 7.5)
 #-------------------------------
 # Impacts mean               ####
 rm(list= ls()[!(ls() %in% c(Keep.List))])
@@ -717,7 +717,7 @@ Fig04 <- ggplot(data,aes(x=x,y=est,group=1)) +
         legend.position="none")+ coord_flip()
 
 write.csv(data,"output/exhibits/figure_data/impacts_mean.csv")
-ggsave("output/exhibits/impacts_mean.png", Fig04, dpi = 600,width = 6.7, height = 7.5)
+save_exhibit("output/exhibits/impacts_mean.png", Fig04, dpi = 600,width = 6.7, height = 7.5)
 #ggsave("output/exhibits/impacts_mean.png", Fig04, dpi = 600,width = 7, height = 6)
 # stash the national mean-impacts ggplot so the "County-level impacts" section (which
 # rm()s the workspace) can combine it with the yield county map.
@@ -860,7 +860,7 @@ Fig06 <- ggplot() +
         strip.text = element_text(size = 10),
         strip.background = element_blank()) + coord_sf()
 
-ggsave("output/exhibits/associations.png", Fig06, dpi = 600, width = 9, height = 6)
+save_exhibit("output/exhibits/associations.png", Fig06, dpi = 600, width = 9, height = 6)
 
 #-------------------------------
 # Alfalfa Availability       ####
@@ -944,7 +944,7 @@ Fig_div <- ggplot() +
   theme(panel.grid = element_blank(), axis.text = element_blank(), axis.ticks = element_blank(),
         legend.position = "right", plot.title = element_text(size = 11),
         plot.subtitle = element_text(size = 9)) + coord_sf()
-ggsave("output/exhibits/consensus_avail00_responsiveness.png", Fig_div, dpi = 600,
+save_exhibit("output/exhibits/consensus_avail00_responsiveness.png", Fig_div, dpi = 600,
        width = 7.5, height = 5)
 message("consensus_avail00: ", nrow(sf_div), " counties; median sign-agreement = ",
         round(stats::median(corr_cons$sign_agreement, na.rm = TRUE), 3))
@@ -960,7 +960,7 @@ FigSA <- ggplot(.sa, aes(x = 100 * sign_agreement)) +
        title = "Cross-specification sign agreement of the cattle-inventory responsiveness estimate") +
   ers_theme() + theme_bw() +
   theme(panel.grid.minor = element_blank(), plot.title = element_text(size = 11))
-ggsave("output/exhibits/sign_agreement.png", FigSA, dpi = 600, width = 7.5, height = 4.5)
+save_exhibit("output/exhibits/sign_agreement.png", FigSA, dpi = 600, width = 7.5, height = 4.5)
 
 sf_object <- sf::st_as_sf(terra::merge(Counties, corr_cons, by = "fip"))
 sf_object <- sf_object[is.finite(sf_object$consensus), ]
@@ -1011,7 +1011,7 @@ Fig <- cowplot::plot_grid(
   ncol=1, align="v",rel_heights=c(1,1),
   greedy=F)
 
-ggsave("output/exhibits/availability_cattle.png", Fig, dpi = 600,width = 6.5, height = 9)
+save_exhibit("output/exhibits/availability_cattle.png", Fig, dpi = 600,width = 6.5, height = 9)
 
 #-------------------------------
 # County-level impacts       ####
@@ -1083,9 +1083,9 @@ outcome_map <- function(outcome_key, title, legend_pos = "right"){
 }
 
 # availability + cattle: standalone three-row maps (legend on TOP)
-ggsave("output/exhibits/predicted_county_impacts_availability.png",
+save_exhibit("output/exhibits/predicted_county_impacts_availability.png",
        outcome_map("(b) Alfalfa availability", "Alfalfa availability", legend_pos = "top"), dpi = 600, width = 8, height = 10)
-ggsave("output/exhibits/predicted_county_impacts_cattle.png",
+save_exhibit("output/exhibits/predicted_county_impacts_cattle.png",
        outcome_map("(c) Cattle inventory", "Cattle inventory", legend_pos = "top"),        dpi = 600, width = 8, height = 10)
 
 # yield: national mean-impacts panel (a, titled) + three-row county map (b); the map's legend
@@ -1097,7 +1097,7 @@ yield_combo <- cowplot::plot_grid(
   mean_panel,
   outcome_map("(a) Alfalfa yield", "(b) County-level yield impact", legend_pos = "top"),
   ncol = 2, rel_widths = c(0.82, 1.18))
-ggsave("output/exhibits/predicted_mean_and_county_impacts_yield.png",
+save_exhibit("output/exhibits/predicted_mean_and_county_impacts_yield.png",
        yield_combo, dpi = 600, width = 13, height = 8.5)
 
 #-------------------------------
@@ -1192,6 +1192,6 @@ Fig04 <- ggplot(data,aes(x=x,y=est,group=1)) +
         legend.position="none")+ coord_flip()
 
 write.csv(data, "output/exhibits/figure_data/predicted_impacts_mean.csv", row.names = FALSE)
-ggsave("output/exhibits/predicted_impacts_mean.png", Fig04, dpi = 600, width = 10, height = 7.5)
+save_exhibit("output/exhibits/predicted_impacts_mean.png", Fig04, dpi = 600, width = 10, height = 7.5)
 #-------------------------------
 

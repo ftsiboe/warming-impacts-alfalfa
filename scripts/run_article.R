@@ -8,6 +8,10 @@
 # the inline numbers (article_objects.json) and knits the document.
 rm(list = ls(all = TRUE)); gc()
 
+BLIND_PDF       <- TRUE  # also knit narrative/*_blinded.{docx,pdf}: no author block or Acknowledgment
+SUBMISSION_DIR  <- file.path("submissions", "001-ajae", "r0")     # "" to skip the copy
+SUBMISSION_STEM <- "warming_impacts_alfalfa_ajae_r0_MS"
+
 S <- "scripts"
 source(file.path(S, "300_article_helpers.R"))   # paths, constants, formatting helpers
 source(file.path(S, "301_article_objects.R"))   # -> narrative/article_objects.json

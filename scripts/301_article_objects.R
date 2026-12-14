@@ -72,7 +72,13 @@ window_selection <- list(
   cv_chosen_months = WINDOW_MONTHS[match(cv_pref, WINDOW_PERIODS)],
   robust_to_cv  = identical(as.integer(cv_pref), as.integer(PREFERRED_PERIOD)),
   n_candidates  = length(WINDOW_PERIODS),
-  n_valid       = length(intersect(valid_periods, WINDOW_PERIODS)))
+  n_valid       = length(intersect(valid_periods, WINDOW_PERIODS)),
+  # windows (months) that produced no valid degree-day thresholds and so are not candidates;
+  # Methods names them because Table 2 still reports their (sometimes higher) R-squared
+  excluded_months = WINDOW_MONTHS[!WINDOW_PERIODS %in% valid_periods])
+if (length(window_selection$excluded_months) == 0)
+  stop("guardrail: Methods says some accumulation windows yield no valid thresholds, but all ",
+       "six do. Update the window-selection sentence in Section 3.", call. = FALSE)
 
 # Note (not a hard guardrail): the preferred window is chosen by in-sample R-squared; the
 # CV-optimal window may differ. The Methods text now reports BOTH windows (the metrics
@@ -167,7 +173,7 @@ assert_state_sign <- function(st, dir, scen = "s10") {
 for (s in c("CT","VT","RI","MA","ME","MN","WI","MI","WA","OR","MT"))
   assert_state_sign(s, "gain", "s10")
 for (s in c("TX","LA","OK","MS","FL","OH","SD","IA","IN","IL",
-            "ID","UT","CO","CA","MO","KS"))   # WY dropped: now +0.0% (rounding-level), no longer a loss
+            "UT","CO","CA","MO","KS"))   # ID dropped from the prose (WD, Dec 2026): -0.03%, rounding-level   # WY dropped: now +0.0% (rounding-level), no longer a loss
   assert_state_sign(s, "loss", "s10")
 for (s in c("CT","ME","MA")) assert_state_sign(s, "gain", "s05")   # +0.5C gradient
 for (s in c("AL","AZ","FL")) assert_state_sign(s, "loss", "s05")
@@ -296,6 +302,13 @@ summ <- list(
   year_max   = assert_present(if (is.null(sy)) NA_integer_ else as.integer(sy$year_max[1]),
                               "summary$year_max"),
   n_years    = as.integer(assert_present(cget("n_year", PREFERRED_PERIOD, "Estimate"), "n_year")),  # distinct years in the regression
+  # calendar years inside the panel span with no county alfalfa yields (footnote in the
+  # introduction: why n_years is one short of the span)
+  missing_years = local({
+    nass <- as.data.table(readRDS(file.path(DATA, "nass_hay_production.rds")))
+    yrs  <- unique(nass[commodity_name %in% PREFERRED_CROP & is.finite(yield), as.integer(commodity_year)])
+    setdiff(seq(as.integer(sy$year_min[1]), as.integer(sy$year_max[1])), yrs)
+  }),
   rsq        = round(cget("r.squared", PREFERRED_PERIOD, "Estimate"), 3),
   area_mean  = round(sget("area"), 2),
   yield_mean = round(sget("yield"), 2),
@@ -339,6 +352,14 @@ summ$area_sd   <- round(sd_get("area"), 2)
 summ$prod_sd   <- round(sd_get("production"), 2)
 summ$yield_sd  <- round(sd_get("yield"), 2)
 summ$cattle_sd <- round(sd_get("cattle"), 2)
+# Introduction footnote: "the data contain no county alfalfa yields for <missing_years>".
+if (length(summ$missing_years) == 0)
+  stop("guardrail: the introduction footnote names years with no county alfalfa yields, but ",
+       "every year in ", summ$year_min, "-", summ$year_max, " has some. Drop the footnote.", call. = FALSE)
+if (summ$year_max - summ$year_min + 1 - length(summ$missing_years) != summ$n_years)
+  warning("301: the regression has ", summ$n_years, " years, but the span less the missing years is ",
+          summ$year_max - summ$year_min + 1 - length(summ$missing_years),
+          "; the footnote may not explain the whole gap.", call. = FALSE)
 summ$ppt_sd    <- round(sd_get("ppt"), 2)
 summ$dd1_sd    <- round(sd_get("DD1"), 2)
 summ$dd2_sd    <- round(sd_get("DD2"), 2)

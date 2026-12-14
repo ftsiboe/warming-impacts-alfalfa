@@ -4,10 +4,12 @@ date: "`r format(Sys.Date(), '%B %Y')`"
 output:
   word_document:
     reference_docx: reference.docx
+    md_extensions: "-implicit_figures"   # no auto 'Figure N' caption under each image; titles are typed above
     toc: false
     number_sections: false
     fig_caption: true
   html_document:
+    md_extensions: "-implicit_figures"
     toc: false
     number_sections: false
     df_print: kable
@@ -24,6 +26,8 @@ knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
 # ../output/exhibits/ by scripts/100_WarmingImpactsAlfalfa_exhibits.R.
 objs <- jsonlite::fromJSON("article_objects.json")
 ARTICLE_BLIND <- isTRUE(as.logical(Sys.getenv("ARTICLE_BLIND", "FALSE")))
+# Journal-style tables (three horizontal rules, no vertical lines): ft_tab() in place of kable()
+source("../scripts/table_style.R")
 ```
 
 ```{r author, results = "asis"}

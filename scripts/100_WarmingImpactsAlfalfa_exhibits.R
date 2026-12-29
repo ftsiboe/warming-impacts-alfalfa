@@ -755,7 +755,7 @@ yield <- yield[c("state_code","county_code","fip","impact_yield")]
 data <- yield
 
 # Baseline availability LEVEL. summary_availability (009) holds % change for scenarios
-# 0.5-3.0 only, so the baseline level (avail00) comes from 003's
+# 0.5-3.0 only, so the baseline level (avail00) comes from 007's
 # availability_associations payload.
 avail <- as.data.frame(readRDS("output/availability_associations.rds")$availability)
 avail$level_avail <- avail$avail00
@@ -809,11 +809,11 @@ saveRDS(data,"output/regional_estimates.rds")
 #-------------------------------
 # Associations               ####
 rm(list= ls()[!(ls() %in% c(Keep.List))])
-# 50-spec consensus per county for each association coefficient, from 003
+# 50-spec consensus per county for each association coefficient, from 007
 # (availability_associations -> summary_associations$est). Boot-invariant.
 
 assoc <- as.data.frame(readRDS("output/availability_associations.rds")$associations)
-assoc <- assoc[!assoc$fip %in% c("0","00000"), ]         # 003: cross-sectional, no cell keys
+assoc <- assoc[!assoc$fip %in% c("0","00000"), ]         # 007: cross-sectional, no cell keys
 assoc <- assoc[is.finite(assoc$est), ]
 
 # one consensus surface per coefficient (avail00 / prod00 / prod00_LM), then stack
@@ -880,10 +880,10 @@ save_exhibit("output/exhibits/associations.png", Fig06, dpi = 600, width = 9, he
 #-------------------------------
 # Alfalfa Availability       ####
 rm(list= ls()[!(ls() %in% c(Keep.List))])
-# 50-spec consensus of baseline alfalfa availability (avail00) from 003.
+# 50-spec consensus of baseline alfalfa availability (avail00) from 007.
 avail <- as.data.frame(readRDS("output/availability_associations.rds")$availability)
 avail <- avail[!avail$fip %in% c("0","00000"), ]
-avail$est <- avail$avail00                               # 003: baseline availability
+avail$est <- avail$avail00                               # 007: baseline availability
 avail <- avail[is.finite(avail$est), ]
 
 avail_cons <- as.data.frame(gw_consensus_scalar(

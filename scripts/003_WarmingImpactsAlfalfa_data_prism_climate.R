@@ -12,11 +12,10 @@ rm(list=ls(all=TRUE));library(future.apply);library(data.table);library(terra)
 
 study_environment <- readRDS("data/study_environment.rds")
 
-# Stage 0 (prism_climate0): list the year x state files still to be made.
 # Stage 1 (prism_climate1): daily PRISM + uniform warming -> degree days by county, one file
 #   per year x state in fastscratch. Slow; needs re-running only if the raw data change.
 # Stage 2 (prism_climate2): bind the states and write one file per season length x year to
-#   data/prism_climate/period<p>/, keeping EVERY degree-day column (0-45), so 007 can use any
+#   data/prism_climate/period<p>/, keeping EVERY degree-day column (0-45), so 006 can use any
 #   knot, including decimals.
 CLIMATE_PERIODS <- 105:110    # season lengths used in the paper (100 + months)
 
@@ -46,7 +45,7 @@ gridNumber_prism  = get_raster_grid(source = "prism",  force = FALSE)$prismRaste
 
 }
 
-if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate0") {
+if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate1") {
 
   state_fips <- unique(as.data.table(tigris::fips_codes)[, .(state_code, state)])
   state_fips[, state_code := as.integer(state_code)]
@@ -56,7 +55,7 @@ if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate0") {
     lapply(
       year_list,
       function(year){
-        dir.create(file.path(study_environment$wd$prism_climate,year))
+        dir.create(file.path(study_environment$wd$prism_climate,year), showWarnings = FALSE)
         ARRAY <- data.frame(
           data.table::rbindlist(
             lapply(
@@ -71,21 +70,13 @@ if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate0") {
         return(ARRAY)
       }),fill = T)
 
-  ARRAY <- ARRAY[ARRAY$done %in% F,]
   ARRAY <- ARRAY[order(-ARRAY$year),]
-  # ARRAY <- ARRAY[state_ab %in% "KS"]
-  saveRDS(ARRAY,file="output/climate_ARRAY.rds")
-  print(nrow(ARRAY))
-
-}
-
-if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate1") {
-
-  ARRAY <- readRDS("output/climate_ARRAY.rds")
   if(!is.na(as.numeric(Sys.getenv("SLURM_ARRAY_TASK_ID")))){
     ARRAY$TASK <- rep(as.numeric(Sys.getenv("SLURM_ARRAY_TASK_MIN")):as.numeric(Sys.getenv("SLURM_ARRAY_TASK_MAX")), length=nrow(ARRAY))
     ARRAY <- ARRAY[ARRAY$TASK %in% as.numeric(Sys.getenv("SLURM_ARRAY_TASK_ID")),]
   }
+  ARRAY <- ARRAY[ARRAY$done %in% F,]
+  # ARRAY <- ARRAY[state_ab %in% "KS"]
 
   # TASK <- 5
   # plan(list(
@@ -96,7 +87,7 @@ if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate1") {
   plan(multisession)
 
   lapply(
-    1:nrow(ARRAY),
+    seq_len(nrow(ARRAY)),
     function(task){
       # ARRAY <- ARRAY[ARRAY$state_ab %in% "KS",]; task <- 1
       year <- ARRAY$year[task]
@@ -234,7 +225,7 @@ if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate2") {
       for(p in CLIMATE_PERIODS){
         saveRDS(df[period %in% p,],file=file.path("data/prism_climate",paste0("period",p),paste0("prism_climate_",year,".rds")))
       }
-      print(year)
+      print(paste(year,length(list.files(file.path(study_environment$wd$prism_climate,year))),"states"))
     })
 
 }

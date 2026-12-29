@@ -5,7 +5,7 @@ invisible(lapply(list.files("scripts/helpers", pattern = "[.]R$", full.names = T
 
 study_environment <- readRDS("data/study_environment.rds")
 dir_estimations <- file.path(dirname(study_environment$wd$boots),"estimations")
-# Summarise the per-case files from 007: point estimate (boot "0000") plus mean, sd, n and the
+# Summarise the per-case files from 006: point estimate (boot "0000") plus mean, sd, n and the
 # 2.5th / 97.5th percentiles over the 100 draws. Availability and cattle are done in 009.
 
 CELL_KEYS <- c("crop","period","climate_base")
@@ -82,9 +82,9 @@ saveRDS(summary_impact_yield, "output/summary/summary_impact_yield.rds")
 # OUTSIDE the bootstrap; 009 writes summary_availability.rds and summary_cattle.rds.
 
 #-----------------------------------------------
-# Associations  (boot-invariant -> from 003)  ####
+# Associations  (boot-invariant -> from 007)  ####
 # The cattle ~ availability associations are produced once by
-# 003_..._availability_associations.R. They are
+# 007_..._availability_associations.R. They are
 # boot-invariant, so we stamp the canonical cell keys and carry both a plain `est`
 # column and the boot_summary-style `est_0000/_mean/_sd/_n` (0000 = mean = the
 # estimate; sd = the across-spec dispersion) so downstream reads either schema.

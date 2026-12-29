@@ -43,8 +43,7 @@ countySpatialWeights[
   , county_fips := as.character(paste0(stringr::str_pad(as.numeric(as.character(state_code)), 2, pad = "0"),
                                stringr::str_pad(as.numeric(as.character(county_code)), 3, pad = "0")))]
 
-# Task list: the year x state files still to be made
-if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_wther0") {
+if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_wther1") {
 
   state_fips <- unique(as.data.table(tigris::fips_codes)[, .(state_code, state)])
   state_fips[, state_code := as.integer(state_code)]
@@ -55,7 +54,7 @@ if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_wther0") {
     lapply(
       year_list,
       function(year){
-        dir.create(file.path(study_environment$wd$prism_weather,year))
+        dir.create(file.path(study_environment$wd$prism_weather,year), showWarnings = FALSE)
         ARRAY <- data.frame(
           data.table::rbindlist(
             lapply(
@@ -70,28 +69,18 @@ if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_wther0") {
         return(ARRAY)
       }),fill = T)
 
-  ARRAY <- ARRAY[ARRAY$done %in% F,]
   ARRAY <- ARRAY[order(-ARRAY$year),]
-  # ARRAY <- ARRAY[state_ab %in% "KS"]
-
-  ARRAY <- ARRAY[! name %in% basename(list.files(path=study_environment$wd$prism_weather, recursive = TRUE))]
-
-  saveRDS(ARRAY,file="output/weather_ARRAY.rds")
-  print(nrow(ARRAY))
-
-}
-
-
-if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_wther1") {
-
-  ARRAY <- readRDS("output/weather_ARRAY.rds")
   if(!is.na(as.numeric(Sys.getenv("SLURM_ARRAY_TASK_ID")))){
     ARRAY$TASK <- rep(as.numeric(Sys.getenv("SLURM_ARRAY_TASK_MIN")):as.numeric(Sys.getenv("SLURM_ARRAY_TASK_MAX")), length=nrow(ARRAY))
     ARRAY <- ARRAY[ARRAY$TASK %in% as.numeric(Sys.getenv("SLURM_ARRAY_TASK_ID")),]
   }
+  ARRAY <- ARRAY[ARRAY$done %in% F,]
+  # ARRAY <- ARRAY[state_ab %in% "KS"]
+
+  ARRAY <- ARRAY[! name %in% basename(list.files(path=study_environment$wd$prism_weather, recursive = TRUE))]
 
   lapply(
-    1:nrow(ARRAY),
+    seq_len(nrow(ARRAY)),
     function(task){
       # ARRAY <- ARRAY[ARRAY$state_ab %in% "KS",]; task <- 1
       year <- ARRAY$year[task]
@@ -230,6 +219,7 @@ if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_wther2") {
             }), fill = TRUE)
 
         saveRDS(df,file=file.path("data/prism_weather",paste0("prism_weather_",year,".rds")))
+        print(paste(year,length(list.files(file.path(study_environment$wd$prism_weather,year))),"states"))
 
         invisible()
 

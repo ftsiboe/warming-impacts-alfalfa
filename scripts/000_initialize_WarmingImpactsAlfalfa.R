@@ -2,7 +2,7 @@
 # Self-contained project initializer.
 # Run from the repository ROOT. Sourcing this file loads all reusable helper
 # functions and ensures the output directory tree exists. The analysis pipeline
-# scripts (001-010, 100, 200) re-source the helpers themselves, so this file is a
+# scripts (001-009, 100, 101, 200) re-source the helpers themselves, so this file is a
 # convenience for interactive setup and the single place documenting the project's
 # directories.
 

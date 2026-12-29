@@ -1,6 +1,6 @@
 #-----------------------------------------------
 # Preliminaries                              ####
-# 010_WarmingImpactsAlfalfa_cattle_exposure.R
+# 101_WarmingImpactsAlfalfa_cattle_exposure.R
 #
 # Where U.S. cattle sit relative to the warming-induced alfalfa yield losses
 # (manuscript Section 4.4 and Figure 6). The numbers reach the prose through
@@ -8,7 +8,7 @@
 #
 # For the preferred cell (hay_alfalfa x preferred window x 1991_2020 baseline):
 #   Figure 6:
-#   (a) national yield change weighted by alfalfa acres (the 007 national row, = Figure 4)
+#   (a) national yield change weighted by alfalfa acres (the 006 national row, = Figure 4)
 #       versus weighted by county cattle inventory, both with 95% bootstrap bands
 #   (b) share of U.S. cattle vs share of alfalfa acres in counties losing >= 5%
 #   (c) bivariate county map at +1 C: yield-change class x cattle-density tercile
@@ -50,7 +50,7 @@ r2tab <- utils::read.csv(file.path(FIGDATA, "regression_coefficients.csv"), stri
 r2tab <- r2tab[r2tab$name == "r.squared", c("period", "Estimate")]
 PREFERRED_PERIOD <- select_preferred_period(r2tab$period, r2tab$Estimate,
                                             valid_periods, WINDOW_PERIODS)
-message("010: preferred cell = ", PREFERRED_CROP, " / ", PREFERRED_PERIOD, " / ", PREFERRED_BASE)
+message("101: preferred cell = ", PREFERRED_CROP, " / ", PREFERRED_PERIOD, " / ", PREFERRED_BASE)
 
 # Yield-change bins for the cattle shares by loss bin. "Loss of at least 5%" = impact <= -5.
 BIN_LEVELS <- c("Gain", "Loss of 0 to 2.5%", "Loss of 2.5 to 5%",
@@ -71,7 +71,7 @@ iy <- iy[crop == PREFERRED_CROP & period == PREFERRED_PERIOD & climate_base == P
 iy[, warming_scenario := as.numeric(warming_scenario)]
 iy[is.na(region), region := ""]
 
-# acreage-weighted national row from 007 (the Figure 4 numbers)
+# acreage-weighted national row from 006 (the Figure 4 numbers)
 nat_acre <- iy[county_code == 0 & state_code == 0 & region == "" & is.finite(Estimate_0000),
                .(scenario = warming_scenario, acre_w = Estimate_0000,
                  acre_w_sd = Estimate_sd, acre_lo = Estimate_lo, acre_hi = Estimate_hi)]
@@ -92,7 +92,7 @@ cty <- cty[is.finite(cattle) & cattle > 0]
 coverage <- list(
   n_counties   = uniqueN(cty$fip),
   cattle_share = round(100 * cty[scenario == 1.0, sum(cattle)] / cattle_total, 1))
-message("010: ", coverage$n_counties, " counties; ", coverage$cattle_share,
+message("101: ", coverage$n_counties, " counties; ", coverage$cattle_share,
         "% of U.S. cattle in spatial_representation covered")
 
 # state shares of U.S. cattle and alfalfa acres over the same county sample
@@ -121,7 +121,7 @@ if (file.exists(slice_file)) {
   ib[, scenario := as.numeric(sub("cc", "", cc)) / 10]
   ib <- ib[is.finite(impact)]
 
-  # Per-draw ACREAGE weights, built exactly as 007 does for its national row: the draw's
+  # Per-draw ACREAGE weights, built exactly as 006 does for its national row: the draw's
   # resampled years (with repetition) restricted to the baseline climate years, then the
   # mean harvested area by county over the replicated county-year rows.
   boot_list  <- readRDS(file.path(OUTPUT, "boot_list.rds"))
@@ -155,14 +155,14 @@ if (file.exists(slice_file)) {
   weighted <- merge(weighted, bw, by = "scenario", all.x = TRUE)
   rm(ib, bw, bw_c, bw_a, acre_boot, prod_base); gc()
 } else {
-  message("010: no per-boot slice at ", slice_file, " - skipping the bootstrap band")
+  message("101: no per-boot slice at ", slice_file, " - skipping the bootstrap band")
 }
 weighted[, ratio := cattle_w / acre_w]
 setorder(weighted, scenario)
 
 # Robustness: estimation-sample counties only. 005 assigns every county with climate data
-# to a cluster, so 007 also simulates impacts for counties with too few yield records to
-# enter the regression. Rebuild the same preferred-window panel 005/007 use to flag the
+# to a cluster, so 006 also simulates impacts for counties with too few yield records to
+# enter the regression. Rebuild the same preferred-window panel 005/006 use to flag the
 # counties that actually inform the estimates, and report the cattle-weighted mean over them.
 pan <- build_hay_weather_panel(crop = PREFERRED_CROP, target_periods = PREFERRED_PERIOD,
                                prism_weather_directory = "data/prism_weather")
@@ -193,7 +193,7 @@ thresholds <- cty[, .(share_gain   = 100 * sum(cattle[impact > 0])   / sum(cattl
 setorder(thresholds, scenario)
 
 # Same threshold for alfalfa ACRES (Figure 6b): acreage weight = mean NASS harvested area
-# over the baseline climate years, exactly as 007 builds the national acreage-weighted row
+# over the baseline climate years, exactly as 006 builds the national acreage-weighted row
 # (full-sample boot "0000"). Over all counties with an impact, not only those with cattle.
 base_years <- as.integer(strsplit(PREFERRED_BASE, "_")[[1]])
 acre <- as.data.table(readRDS("data/nass_hay_production.rds"))
@@ -211,7 +211,7 @@ acre_thr <- cty_all[, .(acre_share_loss5 = 100 * sum(acre[impact <= -5]) / sum(a
 thresholds <- merge(thresholds, acre_thr, by = "scenario")
 setorder(thresholds, scenario)
 .dev <- max(abs(merge(thresholds, weighted[, .(scenario, acre_w)], by = "scenario")[, acre_w_check - acre_w]))
-if (.dev > 0.01) warning("010: acreage weights reproduce the 007 national row only to ", round(.dev, 3),
+if (.dev > 0.01) warning("101: acreage weights reproduce the 006 national row only to ", round(.dev, 3),
                          " points; check the baseline-year acreage definition.")
 
 # largest herds under +1 C
@@ -252,7 +252,7 @@ cnt_area <- as.data.table(as.data.frame(Counties)[, c("fip", "sqmi")])[, .(sqmi 
 # stocked western counties dominate. All national averages stay weighted by head counts.
 bv <- merge(cty[scenario == 1.0, .(fip, impact, cattle)], cnt_area, by = "fip")
 if (nrow(bv) < nrow(cty[scenario == 1.0]))
-  warning("010: ", nrow(cty[scenario == 1.0]) - nrow(bv), " counties have no polygon (FIPS changes?)")
+  warning("101: ", nrow(cty[scenario == 1.0]) - nrow(bv), " counties have no polygon (FIPS changes?)")
 bv[, dens := cattle * 1000 / sqmi]
 bv[, xc := fifelse(impact > 0, 1L, fifelse(impact > -5, 2L, 3L))]
 dens_breaks <- stats::quantile(bv$dens, c(1/3, 2/3))
@@ -395,5 +395,5 @@ pc <- cowplot::plot_grid(title_c, pc_body, ncol = 1, rel_heights = c(0.07, 1))
 fig <- cowplot::plot_grid(cowplot::plot_grid(pa, pb, ncol = 2, align = "h"), pc,
                           ncol = 1, rel_heights = c(1, 1.05))
 save_exhibit(file.path(EXHIBITS, "cattle_exposure.png"), fig, width = 6.5, height = 6.4, dpi = 300, bg = "white")
-message("010: wrote ", file.path(EXHIBITS, "cattle_exposure.png"))
+message("101: wrote ", file.path(EXHIBITS, "cattle_exposure.png"))
 #-----------------------------------------------

@@ -11,7 +11,7 @@
 #   output/exhibits/figure_data/table1.csv     summary statistics (Table 1)
 #   output/exhibits/figure_data/spatial_Rep.csv state production/inventory means
 #   output/exhibits/figure_data/regression_coefficients.csv  (Table 2)
-#   output/summary/summary_cattle_exposure.rds   cattle- vs acreage-weighted impacts (010)
+#   output/summary/summary_cattle_exposure.rds   cattle- vs acreage-weighted impacts (101)
 #
 # Sourced after 300_article_helpers.R. Run from the repository ROOT via run_article.R.
 # Uses base R + data.table + jsonlite.
@@ -40,7 +40,7 @@ PREFERRED_PERIOD <- select_preferred_period(r2tab$period, r2tab$Estimate,
                                             valid_periods, WINDOW_PERIODS)
 
 # National thresholds at the main season length: lower fixed, upper estimated by constrained
-# NLS (004), with the bootstrap percentile interval (007/008).
+# NLS (004), with the bootstrap percentile interval (006/008).
 kn <- ok_all[crop == PREFERRED_CROP & target_periods == PREFERRED_PERIOD]
 if (nrow(kn) != 1 || !kn$main) stop("301: main season length differs from 004; re-run 004-008.", call. = FALSE)
 sk <- rd_rds("summary_knots.rds")[crop == PREFERRED_CROP]
@@ -189,7 +189,7 @@ coef_raw <- rd_csv("regression_coefficients.csv")
 # Counties covered by the warming SIMULATIONS (unique county fips with a predicted impact,
 # excluding the county_code == 0 aggregates). This is NOT the estimation sample: 005 assigns
 # every county with climate data to an agro-climatic cluster, including counties with too
-# few yield records to enter the regression, and 007 simulates impacts for all of them.
+# few yield records to enter the regression, and 006 simulates impacts for all of them.
 N_COUNTIES_SIM <- length(unique(
   iy[crop == PREFERRED_CROP & period == PREFERRED_PERIOD &
        climate_base == PREFERRED_BASE & county_code != 0, fip]))
@@ -200,7 +200,7 @@ cget <- function(nm, per, col) {
   if (length(v) == 0) NA_real_ else v[1]
 }
 # ESTIMATION-sample county count: counties in the preferred-window regression (n_farms in
-# 007's piecewise table). This is the sample described in the Data section and Table 1;
+# 006's piecewise table). This is the sample described in the Data section and Table 1;
 # the four cluster counts in Methods sum to it.
 N_COUNTIES <- as.integer(assert_present(cget("n_farms", PREFERRED_PERIOD, "Estimate"),
                                         "n_farms (estimation counties)"))
@@ -221,7 +221,7 @@ cell_num  <- function(nm, per, d = 3) { v <- cget(nm, per, "Estimate")
 # Joint-test p-values come from each statistic's own reference distribution. The p_value column in
 # regression_coefficients.csv is estimate / bootstrap SD against a normal, which is only valid for
 # coefficients: applied to a chi-squared statistic it is meaningless.
-# df = number of terms in the regression (007 leaves out a degree-day term held at zero); Honda
+# df = number of terms in the regression (006 leaves out a degree-day term held at zero); Honda
 # test is one-sided normal.
 test_p <- function(nm, v, per) switch(nm,
   test_temp    = stats::pchisq(v, df = cget("df_temp", per, "Estimate"), lower.tail = FALSE),
@@ -432,7 +432,7 @@ for (i in seq_along(SCENARIOS)) {
 }
 
 # Cattle responsiveness to alfalfa availability + its own/neighbour production split
-# (003 cross-sectional elasticities in availability_associations$associations; boot-invariant).
+# (007 cross-sectional elasticities in availability_associations$associations; boot-invariant).
 aa_assoc <- as.data.frame(readRDS(file.path(OUTPUT, "availability_associations.rds"))$associations)
 aa_assoc <- aa_assoc[!aa_assoc$fip %in% c("0", "00000") & is.finite(aa_assoc$est), ]
 el <- function(nm) stats::median(aa_assoc$est[aa_assoc$name == nm], na.rm = TRUE)
@@ -444,7 +444,7 @@ livestock <- list(
   avail_pct_neg_s10    = pct_neg(av, "Estimate_0000"),
   cattle_pct_neg_s10   = pct_neg(ca, "cattleA_0000"))
 
-## --- Cattle exposure to yield losses (summary_cattle_exposure.rds, script 010) ----
+## --- Cattle exposure to yield losses (summary_cattle_exposure.rds, script 101) ----
 # Section 4.4 / Figure 6 and the headline numbers in the abstract, introduction and
 # Section 5: acreage- vs cattle-weighted national yield change, share of U.S. cattle by
 # county yield-change bin, the largest herds, and quartiles of alfalfa per head of cattle.
@@ -469,7 +469,7 @@ for (i in seq_along(SCENARIOS)) {
       round(.ce_qi[quartile == q & abs(scenario - s) < 1e-8, cattle_w][1], 1)
 }
 cattle_exposure$ratio_min       <- round(min(.ce_w$cattle_w / .ce_w$acre_w), 2)
-# Within-draw gap (cattle- minus acreage-weighted loss) from 010's bootstrap block
+# Within-draw gap (cattle- minus acreage-weighted loss) from 101's bootstrap block
 cattle_exposure$gap_lo <- list(); cattle_exposure$gap_hi <- list()
 for (i in seq_along(SCENARIOS)) {
   cattle_exposure$gap_lo[[SCEN_KEYS[i]]] <- round(.ce_by(.ce_w, "gap_lo", SCENARIOS[i]), 1)
@@ -515,11 +515,11 @@ for (j in seq_len(nrow(.ss))) {
     list(cattle = round(.ss$cattle_share[j], 1), acres = round(.ss$acre_share[j], 1))
 }
 
-# Acreage-weighted values in 010 come from the same 007 national row as objs$impact.
+# Acreage-weighted values in 101 come from the same 006 national row as objs$impact.
 if (!isTRUE(all.equal(unname(unlist(cattle_exposure$acre_w)),
                       round(unname(unlist(impact[SCEN_KEYS])), 2), tolerance = 1e-6)))
-  stop("guardrail: 010's acreage-weighted national impacts differ from objs$impact. ",
-       "Re-run 010 after 008.", call. = FALSE)
+  stop("guardrail: 101's acreage-weighted national impacts differ from objs$impact. ",
+       "Re-run 101 after 008.", call. = FALSE)
 
 ## --- Claims made in words -------------------------------------------------
 # The numbers in the text update by themselves; these wordings do not. If one stops being

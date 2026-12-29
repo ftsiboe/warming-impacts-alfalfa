@@ -32,7 +32,7 @@ Applying the estimated relationship between forage availability and cattle inven
 
 ## Yield losses where cattle are located
 
-<!-- Numbers in this section come from scripts/010_WarmingImpactsAlfalfa_cattle_exposure.R
+<!-- Numbers in this section come from scripts/101_WarmingImpactsAlfalfa_cattle_exposure.R
      (summary_cattle_exposure.rds -> objs$cattle_exposure). Figure 6: (a) weighting comparison,
      (b) exposure shares for cattle vs acres, (c) bivariate map. The alfalfa-per-head groups
      are in Table S1. The paragraphs follow the panels. -->

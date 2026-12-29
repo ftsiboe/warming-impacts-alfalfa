@@ -15,7 +15,7 @@
 # RESUMABLE: the expensive per-cell lag loop checkpoints each cell to its own file
 # under output/checkpoints/availability_warming/. On restart, cells whose checkpoint
 # already exists are skipped, so a broken run continues from where it stopped. The
-# 007 boot read is cached too (output/checkpoints/imp.rds). To force a clean start,
+# 006 boot read is cached too (output/checkpoints/imp.rds). To force a clean start,
 # delete output/checkpoints/. Writes are atomic (temp file + rename) so a break
 # mid-save never leaves a truncated checkpoint that would be mistaken for "done".
 #
@@ -32,8 +32,8 @@
 # per-worker global (which would exceed future.globals.maxSize) and RAM stays bounded
 # to one cell per worker on both fork and multisession.
 #
-# Inputs : 003 availability_associations.rds (baseline avail00 + associations)
-#          007 estimations/estm_*.rds        (per-boot impact_yield)
+# Inputs : 007 availability_associations.rds (baseline avail00 + associations)
+#          006 estimations/estm_*.rds        (per-boot impact_yield)
 #          data/spatial_representation.rds   (fixed prod00 = area x yield, cattle)
 # Outputs: output/availability_warming.rds          (boot x cell x county x scenario)
 #          output/summary/summary_availability.rds
@@ -67,8 +67,8 @@ kernels_all <- c("gaussian","exponential","bisquare","boxcar","tricube")
 
 # checkpoint locations (created up front so both the imp cache and the cell loop can use them)
 CKPT_ROOT <- "output/checkpoints"
-bfiles    <- list.files(file.path(dirname(study_environment$wd$boots),"estimations"), full.names = TRUE)   # from 007
-# results from an earlier 007 run: start over
+bfiles    <- list.files(file.path(dirname(study_environment$wd$boots),"estimations"), full.names = TRUE)   # from 006
+# results from an earlier 006 run: start over
 if(length(bfiles) > 0 && file.exists(file.path(CKPT_ROOT, "imp.rds")) && file.mtime(file.path(CKPT_ROOT, "imp.rds")) < max(file.mtime(bfiles))){
   unlink(CKPT_ROOT, recursive = TRUE)
 }
@@ -95,7 +95,7 @@ centroids_all <- data.frame(fip = Counties$fip, longitude = cxy[, "x"], latitude
 sp <- dplyr::inner_join(sp[, c("fip","prod00","cattle")], centroids_all, by = "fip")
 
 #-----------------------------------------------
-# 003: baseline availability + associations   ####
+# 007: baseline availability + associations   ####
 aa         <- readRDS("output/availability_associations.rds")
 base_avail <- data.table::as.data.table(aa$availability)[, .(fip, prod00_base = prod00,
                                                              prod00_LM, avail00)]
@@ -104,14 +104,14 @@ assoc$name <- paste0("b_", assoc$name)
 assoc      <- data.table::as.data.table(tidyr::spread(assoc, name, est))
 
 #-----------------------------------------------
-# 007: per-boot county yield impacts (cached)  ####
+# 006: per-boot county yield impacts (cached)  ####
 # Cache the assembled `imp` once; restarts skip the (potentially slow) multi-file read.
 imp_cache <- file.path(CKPT_ROOT, "imp.rds")
 if (file.exists(imp_cache)) {
   imp <- readRDS(imp_cache)
   message("Loaded cached imp (", nrow(imp), " rows) from ", imp_cache)
 } else {
-  if (length(bfiles) == 0) stop("No 007 estimation files found")
+  if (length(bfiles) == 0) stop("No 006 estimation files found")
   imp <- data.table::rbindlist(lapply(bfiles, function(f)
     tryCatch(data.table::as.data.table(readRDS(f)$impact_yield), error = function(e) NULL)), fill = TRUE)
   imp <- imp[!fip %in% c("0","00000")]                       # county rows only
@@ -266,10 +266,10 @@ if (nrow(avail_long) == 0) stop("No warming availability produced.")
 data.table::setDT(avail_long)
 avail_long <- merge(avail_long, base_avail[, .(fip, avail00)], by = "fip", all.x = TRUE)
 avail_long[, pct := ((avail / avail_ref) - 1) * 100]       # % change vs the zero-warming reference
-# the reference should reproduce 003's baseline availability (same data, same bandwidth rule)
+# the reference should reproduce 007's baseline availability (same data, same bandwidth rule)
 .gap <- avail_long[is.finite(avail00) & avail00 > 0, max(abs(avail_ref / avail00 - 1), na.rm = TRUE)]
-message("009: largest gap between the zero-warming reference and 003 baseline: ", signif(100 * .gap, 3), "%")
-if (.gap > 0.01) warning("009: zero-warming reference differs from the 003 baseline by more than 1%; check bandwidths.")
+message("009: largest gap between the zero-warming reference and 007 baseline: ", signif(100 * .gap, 3), "%")
+if (.gap > 0.01) warning("009: zero-warming reference differs from the 007 baseline by more than 1%; check bandwidths.")
 saveRDS(as.data.frame(avail_long), "output/availability_warming.rds")
 
 #-----------------------------------------------
@@ -295,7 +295,7 @@ summary_availability <- as.data.frame(boot_summary(
 saveRDS(summary_availability, "output/summary/summary_availability.rds")
 
 #-----------------------------------------------
-# Cattle shifts (003 associations x availability)  ####
+# Cattle shifts (007 associations x availability)  ####
 # cattleA: via total availability; cattleB/C: via own and neighbouring production.
 cat_in <- merge(avail_long, assoc, by = "fip")                  # avail_long already carries avail00
 cat_in <- merge(cat_in, base_avail[, .(fip, prod00_base, prod00_LM)], by = "fip")

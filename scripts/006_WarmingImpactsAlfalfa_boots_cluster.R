@@ -5,7 +5,7 @@
 #      year-block draws; every draw re-estimates the upper knot and the slopes
 #   2. county warming impacts and their acreage-weighted averages
 # Saves one file per case in fastscratch/estimations. Runs in a loop on a PC, or one case per
-# SLURM array task (job007_estimation.sbatch).
+# SLURM array task (job006_estimation.sbatch).
 rm(list=ls(all=TRUE));gc();library(data.table);library(plm);library(car)
 study_environment <- readRDS("data/study_environment.rds")
 invisible(lapply(list.files("scripts/helpers", pattern = "[.]R$", full.names = TRUE), source))

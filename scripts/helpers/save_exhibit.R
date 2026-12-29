@@ -1,11 +1,11 @@
 #' Save an exhibit at the manuscript resolution and shrink the PNG
 #'
-#' Every figure in 100_WarmingImpactsAlfalfa_exhibits.R and 010_..._cattle_exposure.R
+#' Every figure in 100_WarmingImpactsAlfalfa_exhibits.R and 101_..._cattle_exposure.R
 #' is written through save_exhibit() instead of ggplot2::ggsave(), so the resolution is
 #' set in ONE place and the files embedded in the Word/HTML manuscript stay small.
 #'
 #' - Resolution: EXHIBIT_DPI (default 300, the usual standard for review copies). Set the
-#'   environment variable EXHIBIT_DPI=600 before running 100/010 if a production stage asks
+#'   environment variable EXHIBIT_DPI=600 before running 100/101 if a production stage asks
 #'   for high-resolution files. Any dpi passed by the caller is ignored.
 #' - Size: PNGs are then palette-compressed with pngquant (libimagequant) when it is on the
 #'   PATH (free, https://pngquant.org). Tested on Figure 4: the images in the .docx fall from

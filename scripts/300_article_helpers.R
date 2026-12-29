@@ -4,7 +4,7 @@
 # directory = the repository ROOT (paths below are repo-root relative).
 #
 # Figures/exhibit CSVs are NOT built here: they are produced by the analysis pipeline
-# (scripts 000-010 + 100_WarmingImpactsAlfalfa_exhibits.R) into output/exhibits/ and
+# (scripts 000-009, 100 and 101) into output/exhibits/ and
 # output/summary/. This article layer only consumes those outputs, computes the inline
 # numbers (301_article_objects.R), and renders the document (302_render_article.R).
 

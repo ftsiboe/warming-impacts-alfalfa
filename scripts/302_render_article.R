@@ -11,12 +11,44 @@ if (!exists("NARRATIVE")) source(file.path("scripts", "300_article_helpers.R"))
 
 master <- file.path(NARRATIVE, "article_warming_effects_alfalfa.Rmd")
 
+# Two fixes to the .docx that pandoc cannot do:
+#  1. landscape figures at their full width (inches); pandoc caps every image at 6.5
+#  2. \newpage sits in a paragraph of its own, which leaves a blank page when the page before
+#     it is full; start the next paragraph on a new page instead
+fix_docx <- function(docx) {
+  docx <- normalizePath(docx); tmp <- tempfile("docx"); dir.create(tmp)
+  utils::unzip(docx, exdir = tmp)
+  f <- file.path(tmp, "word", "document.xml"); x <- xml2::read_xml(f); ns <- xml2::xml_ns(x)
+
+  figs <- c("Figure 3" = 8.4, "Figure 4" = 7.9)
+  for (nm in names(figs)) {
+    node <- xml2::xml_find_first(x, sprintf("//*[local-name()='inline'][*[local-name()='docPr' and @descr='%s']]", nm))
+    ext  <- xml2::xml_find_all(node, ".//*[local-name()='extent' or (local-name()='ext' and @cx)]")
+    size <- as.numeric(xml2::xml_attrs(ext[[1]])[c("cx","cy")])
+    size <- format(round(size*figs[[nm]]*914400/size[1]), scientific = FALSE, trim = TRUE)
+    xml2::xml_set_attr(ext, "cx", size[1]); xml2::xml_set_attr(ext, "cy", size[2])
+  }
+
+  breaks <- xml2::xml_find_all(x, "//w:body/w:p[count(w:r)=1 and w:r/w:br[@w:type='page'] and not(.//w:t) and not(.//w:drawing)]", ns)
+  for (b in breaks) {
+    ppr <- xml2::xml_find_first(b, "following-sibling::*[1][self::w:p]/w:pPr[w:pStyle and not(w:sectPr)]", ns)
+    if (is.na(ppr)) next
+    xml2::xml_add_child(ppr, "w:pageBreakBefore", .where = 1)   # right after the paragraph style
+    xml2::xml_remove(b)
+  }
+
+  xml2::write_xml(x, f); out <- tempfile(fileext = ".docx")
+  zip::zip(out, files = list.files(tmp, all.files = TRUE, no.. = TRUE), root = tmp, mode = "mirror")
+  if (!file.copy(out, docx, overwrite = TRUE)) stop("302: could not write ", docx, " (is it open in Word?)", call. = FALSE)
+}
+
 rmarkdown::render(
   input         = master,
   output_format = "word_document",
   output_file   = "article_warming_effects_alfalfa.docx",
   knit_root_dir = normalizePath(NARRATIVE),
   quiet         = TRUE)
+fix_docx(file.path(NARRATIVE, "article_warming_effects_alfalfa.docx"))
 
 rmarkdown::render(
   input         = master,
@@ -33,7 +65,7 @@ message("302_render_article: wrote ",
 # see the master Rmd), knit to Word, then converted to PDF. Conversion uses Word itself on
 # Windows (document properties stripped, so the PDF carries no author name), else
 # LibreOffice. Self-citations stay, in the third person. Copied into SUBMISSION_DIR
-# (run_article.R) under the submission's file names. Mirrors changing-coverage-bands/302.
+# (run_article.R) under the submission's file names.
 docx_to_pdf <- function(docx) {
   docx <- normalizePath(docx); pdf <- sub("[.]docx$", ".pdf", docx)
   if (file.exists(pdf)) unlink(pdf)
@@ -71,13 +103,19 @@ if (isTRUE(get0("BLIND_PDF", ifnotfound = FALSE))) {
                                       output_file = "article_warming_effects_alfalfa_blinded.docx",
                                       knit_root_dir = normalizePath(NARRATIVE), quiet = TRUE),
                     finally = Sys.setenv(ARTICLE_BLIND = "FALSE"))
+  fix_docx(blind)
   blind_pdf <- docx_to_pdf(blind)
   sub_dir <- get0("SUBMISSION_DIR", ifnotfound = "")
   if (nzchar(sub_dir)) {
     dir.create(sub_dir, recursive = TRUE, showWarnings = FALSE)
     stem <- file.path(sub_dir, get0("SUBMISSION_STEM", ifnotfound = "warming_impacts_alfalfa_MS"))
     file.copy(blind, paste0(stem, ".docx"), overwrite = TRUE)
-    if (file.exists(blind_pdf)) file.copy(blind_pdf, paste0(stem, ".pdf"), overwrite = TRUE)
+    if (file.exists(blind_pdf)) {
+      file.copy(blind_pdf, paste0(stem, ".pdf"), overwrite = TRUE)
+    } else if (file.exists(paste0(stem, ".pdf"))) {      # never leave an older PDF beside a new .docx
+      file.rename(paste0(stem, ".pdf"), paste0(stem, "_OUTDATED.pdf"))
+      warning("302: the PDF was not updated; the old one is now ", basename(stem), "_OUTDATED.pdf", call. = FALSE)
+    }
     message("302: copied the blinded manuscript to ", stem, ".{docx,pdf}")
   }
 }

@@ -4,7 +4,7 @@
 # read this file via  objs <- jsonlite::fromJSON("article_objects.json")  so that no
 # result is hard-coded in the prose.
 #
-# Inputs (produced by scripts 006_...summary.R and 100_...exhibits.R):
+# Inputs (produced by scripts 008_...summary.R and 100_...exhibits.R):
 #   output/summary/summary_impact_yield.rds   national + county yield-shock means
 #   output/summary/summary_piecewise.rds      piecewise degree-day coefficients
 #   data/spatial_representation.rds            county cattle/alfalfa panel (correlations)
@@ -27,15 +27,9 @@ rd_csv <- function(f) utils::read.csv(file.path(FIGDATA, f), check.names = FALSE
                                       stringsAsFactors = FALSE)
 rd_rds <- function(f) as.data.table(readRDS(file.path(SUMMARY, f)))
 
-## --- Consensus specification (no per-spec filtering) -----------------------
-# 005/006 already reduce the 50 GW specs to a per-county CONSENSUS, so the summary
-# tables carry no p/theta/longlat/DistName/kernel columns. keep_gw() is therefore an
-# identity pass-through (the former optimal_gw single-spec pick was removed).
-keep_gw <- function(dt) dt
-
-## --- Data-driven preferred window + endogenous thresholds ------------------
+## --- Data-driven preferred window + thresholds ------------------
 # Preferred weather-accumulation window: the window (5-10 months) with the highest
-# in-sample R-squared among those that produced valid degree-day knots in 003. This is
+# in-sample R-squared among those in optimal_knots.rds (004). This is
 # computed from the results and OVERRIDES the default PREFERRED_PERIOD from 300, matching
 # the identical selection in 100_..._exhibits.R so figures and text agree.
 ok_all <- as.data.table(readRDS(file.path(OUTPUT, "optimal_knots.rds")))
@@ -45,48 +39,38 @@ r2tab <- r2tab[r2tab$name == "r.squared", c("period", "Estimate")]
 PREFERRED_PERIOD <- select_preferred_period(r2tab$period, r2tab$Estimate,
                                             valid_periods, WINDOW_PERIODS)
 
-# Endogenous thresholds actually used by the fitted model: 005 and 100 select a single
-# knot pair by minimum CV error over the pooled window set {104:112, 0}. Mirror that here
-# so the article's stated thresholds equal the ones the model and figures actually use.
-kn    <- ok_all[crop == PREFERRED_CROP & target_periods %in% c(104:112, 0)][order(cv_error)]
-knots <- list(lower = assert_present(kn$Tmin[1], "knots$lower"),
-              upper = assert_present(kn$Tmax[1], "knots$upper"))
+# National thresholds at the main season length: lower fixed, upper estimated by constrained
+# NLS (004), with the bootstrap percentile interval (007/008).
+kn <- ok_all[crop == PREFERRED_CROP & target_periods == PREFERRED_PERIOD]
+if (nrow(kn) != 1 || !kn$main) stop("301: main season length differs from 004; re-run 004-008.", call. = FALSE)
+sk <- rd_rds("summary_knots.rds")[crop == PREFERRED_CROP]
+kget <- function(mod, grp, nm, col, per = PREFERRED_PERIOD)
+  sk[model == mod & group == grp & name == nm & period == per, get(col)][1]
+win_upper <- ok_all[crop == PREFERRED_CROP][match(WINDOW_PERIODS, target_periods), Tmax]
+knots <- list(lower = assert_present(kn$Tmin, "knots$lower"),
+              upper = assert_present(kn$Tmax, "knots$upper"),
+              upper_lo = assert_present(kget("national", "all", "upper", "Estimate_lo"), "knots$upper_lo"),
+              upper_hi = assert_present(kget("national", "all", "upper", "Estimate_hi"), "knots$upper_hi"),
+              upper_window_min = min(win_upper), upper_window_max = max(win_upper))
+# same model with the lower threshold estimated too (004)
+.free <- readRDS(file.path(OUTPUT, "optimal_knots_free_lower.rds"))$estimates
+knots$free_lower <- .free$lower; knots$free_upper <- .free$upper
+knots$free_r2 <- round(.free$r2, 4); knots$fixed_r2 <- round(kn$R, 4)
 # Degree-day segment labels, built from the thresholds (used by relation + both tables).
 dd_labels <- c(
   DD1 = paste0("below ", fmt_degC(knots$lower)),
   DD2 = paste0(fmt_degC(knots$lower), en_dash, fmt_degC(knots$upper)),
   DD3 = paste0("above ", fmt_degC(knots$upper)))
 
-# Cross-check: window that minimizes out-of-sample CV error among the valid-knot candidates
-# (each window's selected-knot cv_error lives in optimal_knots.rds). Used to show the preferred
-# window is robust to the selection metric.
-cvtab   <- ok_all[crop == PREFERRED_CROP & target_periods %in% WINDOW_PERIODS]
-cv_pref <- cvtab$target_periods[which.min(cvtab$cv_error)]
-
 # objs$window_selection - transparency on how the preferred window was chosen.
 window_selection <- list(
-  criterion     = "highest in-sample R-squared among windows with valid degree-day knots",
+  criterion     = "highest within R-squared among the candidate season lengths",
   chosen_period = PREFERRED_PERIOD,
   chosen_months = WINDOW_MONTHS[match(PREFERRED_PERIOD, WINDOW_PERIODS)],
   chosen_r2     = round(r2tab$Estimate[r2tab$period == PREFERRED_PERIOD][1], 3),
-  cv_chosen_months = WINDOW_MONTHS[match(cv_pref, WINDOW_PERIODS)],
-  robust_to_cv  = identical(as.integer(cv_pref), as.integer(PREFERRED_PERIOD)),
   n_candidates  = length(WINDOW_PERIODS),
-  n_valid       = length(intersect(valid_periods, WINDOW_PERIODS)),
-  # windows (months) that produced no valid degree-day thresholds and so are not candidates;
-  # Methods names them because Table 2 still reports their (sometimes higher) R-squared
-  excluded_months = WINDOW_MONTHS[!WINDOW_PERIODS %in% valid_periods])
-if (length(window_selection$excluded_months) == 0)
-  stop("guardrail: Methods says some accumulation windows yield no valid thresholds, but all ",
-       "six do. Update the window-selection sentence in Section 3.", call. = FALSE)
-
-# Note (not a hard guardrail): the preferred window is chosen by in-sample R-squared; the
-# CV-optimal window may differ. The Methods text now reports BOTH windows (the metrics
-# differ only marginally across the candidates), so a mismatch is expected - just log it.
-if (!window_selection$robust_to_cv)
-  message(sprintf(paste0("note: preferred window by R-squared (%d mo) differs from the ",
-                         "minimum-CV window (%d mo); Methods reports both."),
-                  window_selection$chosen_months, window_selection$cv_chosen_months))
+  r2_min = round(min(r2tab$Estimate[r2tab$period %in% WINDOW_PERIODS]), 3),
+  r2_max = round(max(r2tab$Estimate[r2tab$period %in% WINDOW_PERIODS]), 3))
 
 ## --- Yield-shock impacts (summary_impact_yield.rds) ------------------------
 # Columns: crop,period,climate_base,region,state_code,county_code,fip,
@@ -95,7 +79,7 @@ if (!window_selection$robust_to_cv)
 #   Estimate); alias it to Estimate so the rest of this script reads one name.
 # Estimate is the point (boot "0000") percentage change in yield; national row has
 # county_code == 0 (fip "00000"). warming_scenario in {0.5,1.0,1.5,2.0,2.5,3.0}.
-iy <- keep_gw(rd_rds("summary_impact_yield.rds"))
+iy <- rd_rds("summary_impact_yield.rds")
 iy[, Estimate := Estimate_0000]
 iy[, warming_scenario := as.numeric(warming_scenario)]
 
@@ -114,6 +98,14 @@ for (i in seq_along(SCENARIOS))
   impact[[SCEN_KEYS[i]]] <- assert_present(
     nat(PREFERRED_CROP, PREFERRED_PERIOD, PREFERRED_BASE, SCENARIOS[i]),
     paste0("impact$", SCEN_KEYS[i]))
+# 95 percent bootstrap percentile interval of the national impact (lo = larger loss)
+nat_ci <- function(scen, v) iy[crop == PREFERRED_CROP & period == PREFERRED_PERIOD & climate_base == PREFERRED_BASE &
+  county_code == 0 & state_code == 0 & region == "" & warming_scenario == scen, get(v)][1]
+impact_lo <- impact_hi <- list()
+for (i in seq_along(SCENARIOS)) {
+  impact_lo[[SCEN_KEYS[i]]] <- assert_present(nat_ci(SCENARIOS[i], "Estimate_lo"), "impact_lo")
+  impact_hi[[SCEN_KEYS[i]]] <- assert_present(nat_ci(SCENARIOS[i], "Estimate_hi"), "impact_hi")
+}
 impact$preferred_window_months <-
   WINDOW_MONTHS[match(PREFERRED_PERIOD, WINDOW_PERIODS)]
 
@@ -150,36 +142,6 @@ county_share$national <- list(
   n = sum(cs$n), n_pos = sum(cs$n_pos),
   pct_pos = round(100 * sum(cs$n_pos) / sum(cs$n), 0))
 
-## --- Guardrails: prose state claims must still match the data ---------------
-# The section prose names specific states as gaining or losing under warming. Region
-# membership is geographic (stable), but the SIGN of each state's impact is a result and
-# could drift on a re-estimate. These checks stop the render with a clear message if any
-# named state flips, so the prose is corrected deliberately rather than shipping a
-# contradiction. (Ranking/superlative claims are guarded by sign only; see the report note
-# on the Northeast "most significant increases" list.)
-.imp <- function(st, scen) { v <- impact_state[[st]][[scen]]
-  if (is.null(v)) NA_real_ else v }
-assert_state_sign <- function(st, dir, scen = "s10") {
-  v <- .imp(st, scen)
-  if (is.na(v))
-    stop(sprintf("guardrail: prose names %s at %s but it has no impact value.", st, scen),
-         call. = FALSE)
-  if ((dir == "gain") != (v > 0))
-    stop(sprintf(paste0("guardrail: prose calls %s a %s at %s but its impact is %+.3f%%. ",
-                        "Update the prose (or the claim) to match the data."),
-                 st, dir, scen, v), call. = FALSE)
-  invisible(TRUE)
-}
-for (s in c("CT","VT","RI","MA","ME","MN","WI","MI","WA","OR","MT"))
-  assert_state_sign(s, "gain", "s10")
-for (s in c("TX","LA","OK","MS","FL","OH","SD","IA","IN","IL",
-            "UT","CO","CA","MO","KS"))   # ID dropped from the prose (WD, Dec 2026): -0.03%, rounding-level   # WY dropped: now +0.0% (rounding-level), no longer a loss
-  assert_state_sign(s, "loss", "s10")
-for (s in c("CT","ME","MA")) assert_state_sign(s, "gain", "s05")   # +0.5C gradient
-for (s in c("AL","AZ","FL")) assert_state_sign(s, "loss", "s05")
-for (s in c("AZ","FL"))      assert_state_sign(s, "loss", "s15")   # +1.5C gradient
-for (s in c("FL","TX","MO","KS")) assert_state_sign(s, "loss", "s30")  # +3.0C gradient
-
 # objs$baseline - +1 deg C national impact under alternative baseline climate periods.
 baseline <- list()
 for (b in BASELINE_KEYS)
@@ -194,24 +156,27 @@ for (i in seq_along(WINDOW_PERIODS)) {
     nat(PREFERRED_CROP, WINDOW_PERIODS[i], PREFERRED_BASE, 1.0),
     paste0("window$", key))
 }
+window$min_loss <- min(abs(unlist(window))); window$max_loss <- max(abs(unlist(window[paste0("m", WINDOW_MONTHS)])))
 window$hay_other <- nat("hay_other", PREFERRED_PERIOD, PREFERRED_BASE, 1.0)
 
 ## --- Piecewise degree-day response (summary_piecewise.rds) -----------------
 # name in {ppt,ppt2,DD1,DD2,DD3,...}. boot_summary emits Estimate_0000 (point
-# estimate) + Estimate_sd (bootstrap SE) and no longer stores p_value, so alias the
-# coefficient to Estimate and reconstruct p_value from the bootstrap SE
+# estimate) + Estimate_sd (bootstrap SE), so alias the
+# coefficient to Estimate and compute p_value from the bootstrap SE
 # (two-sided normal), matching the regression_coefficients.csv built in 100.
-# DD1/DD2/DD3 = below 14 / 14-29 / above 29 deg C segments.
-pw <- keep_gw(rd_rds("summary_piecewise.rds"))
+# DD1/DD2/DD3 = below the lower / between / above the upper threshold.
+# A slope with bootstrap draws at zero (its sign limit) takes the bootstrap p-value instead.
+pw <- rd_rds("summary_piecewise.rds")
 pw <- pw[crop == PREFERRED_CROP & period == PREFERRED_PERIOD]
 pw[, Estimate := Estimate_0000]
-pw[, p_value  := 2 * stats::pnorm(-abs(Estimate_0000 / Estimate_sd))]
+pw[, p_value  := ifelse(Estimate_lo * Estimate_hi <= 0, 1, 2 * stats::pnorm(-abs(Estimate_0000 / Estimate_sd)))]
 pget <- function(nm, col) pw[name == nm, ..col][[1]][1]
 relation <- list()
 for (seg in DD_SEGMENTS) {
   relation[[seg]] <- list(
     label    = unname(dd_labels[seg]),
     estimate = assert_present(pget(seg, "Estimate"), paste0("relation$", seg)),
+    lo       = pget(seg, "Estimate_lo"), hi = pget(seg, "Estimate_hi"),
     p_value  = pget(seg, "p_value"),
     stars    = sig_stars(pget(seg, "p_value")))
 }
@@ -243,31 +208,45 @@ N_COUNTIES <- as.integer(assert_present(cget("n_farms", PREFERRED_PERIOD, "Estim
 cell_coef <- function(nm, per) {
   e <- cget(nm, per, "Estimate"); se <- cget(nm, per, "StdError"); p <- cget(nm, per, "p_value")
   if (is.na(e)) return("")
+  if (e == 0) return("0.000")            # held at zero by its sign limit
   sprintf("%s%s (%s)", formatC(e * 1000, format = "f", digits = 3),
           star(p), formatC(se * 1000, format = "f", digits = 3))
 }
+cell_knot <- function(per) sprintf("%.1f [%.1f, %.1f]", kget("national", "all", "upper", "Estimate_0000", per),
+                                   kget("national", "all", "upper", "Estimate_lo", per), kget("national", "all", "upper", "Estimate_hi", per))
 cell_int  <- function(nm, per) { v <- cget(nm, per, "Estimate")
   if (is.na(v)) "" else formatC(v, format = "d", big.mark = ",") }
 cell_num  <- function(nm, per, d = 3) { v <- cget(nm, per, "Estimate")
   if (is.na(v)) "" else formatC(v, format = "f", digits = d) }
-cell_test <- function(nm, per) { v <- cget(nm, per, "Estimate"); p <- cget(nm, per, "p_value")
+# Joint-test p-values come from each statistic's own reference distribution. The p_value column in
+# regression_coefficients.csv is estimate / bootstrap SD against a normal, which is only valid for
+# coefficients: applied to a chi-squared statistic it is meaningless.
+# df = number of terms in the regression (007 leaves out a degree-day term held at zero); Honda
+# test is one-sided normal.
+test_p <- function(nm, v, per) switch(nm,
+  test_temp    = stats::pchisq(v, df = cget("df_temp", per, "Estimate"), lower.tail = FALSE),
+  test_ppt     = stats::pchisq(v, df = cget("df_ppt", per, "Estimate"), lower.tail = FALSE),
+  test_weather = stats::pchisq(v, df = cget("df_weather", per, "Estimate"), lower.tail = FALSE),
+  test_fe      = stats::pnorm(v, lower.tail = FALSE), NA_real_)
+cell_test <- function(nm, per) { v <- cget(nm, per, "Estimate"); p <- test_p(nm, v, per)
   if (is.na(v)) "" else paste0(formatC(v, format = "f", digits = 3), star(p)) }
 
 coef_rows <- list(
+  c("Upper threshold (°C)",                "Tmax",         "knot"),
   c(paste0("Degree-day (", dd_labels["DD1"], ")"), "DD1",   "coef"),
-  c(paste0("Degree-day (", dd_labels["DD2"], ")"), "DD2",   "coef"),
-  c(paste0("Degree-day (", dd_labels["DD3"], ")"), "DD3",   "coef"),
+  c(paste0("Degree-day (", fmt_degC(knots$lower), " to upper threshold)"), "DD2", "coef"),
+  c("Degree-day (above upper threshold)",  "DD3",          "coef"),
   c("Precipitation (inches)",              "ppt",          "coef"),
   c("Precipitation (inches) squared",      "ppt2",         "coef"),
   c("No. of observations",                 "n",            "int"),
   c("No. of counties",                     "",             "cty"),
   c("R-squared",                           "r.squared",    "num"),
-  c("Test for no degree-day fixed effect", "test_temp",    "test"),
+  c("Test for no degree-day effect", "test_temp",    "test"),
   c("Test for no precipitation effect",    "test_ppt",     "test"),
   c("Test for no weather effect",          "test_weather", "test"),
   c("Test for no county fixed effect",     "test_fe",      "test"))
 mk <- function(nm, kind) vapply(WINDOW_PERIODS, function(per)
-  switch(kind, coef = cell_coef(nm, per), int = cell_int(nm, per),
+  switch(kind, coef = cell_coef(nm, per), knot = cell_knot(per), int = cell_int(nm, per),
                num = cell_num(nm, per),  test = cell_test(nm, per),
                cty = formatC(cget("n_farms", per, "Estimate"), format = "d", big.mark = ",")),
          character(1))
@@ -321,10 +300,10 @@ summ <- list(
 
 # Table 1 as a labeled two-column frame (value with sd in parentheses), matching the
 # manuscript layout — no raw R variable codes.
-t1_lab <- c(area       = "Alfalfa production area (1,000 acres)",
-            production = "Alfalfa production output (1,000 tons)",
+t1_lab <- c(area       = "Alfalfa production area (thousand acres)",
+            production = "Alfalfa production output (thousand tons)",
             yield      = "Alfalfa yield (tons/acre)",
-            cattle     = "Cattle inventory (1,000 head)",
+            cattle     = "Cattle inventory (thousand head)",
             ppt        = "Alfalfa growing season precipitation (inches)",
             DD1        = paste0("Alfalfa growing season degree-day (", dd_labels["DD1"], ")"),
             DD2        = paste0("Alfalfa growing season degree-day (", dd_labels["DD2"], ")"),
@@ -365,10 +344,10 @@ summ$dd1_sd    <- round(sd_get("DD1"), 2)
 summ$dd2_sd    <- round(sd_get("DD2"), 2)
 summ$dd3_sd    <- round(sd_get("DD3"), 2)
 
-## --- Agro-climatic cluster outcomes (Figure 6) -----------------------------
+## --- Agro-climatic cluster outcomes (Figure 3) -----------------------------
 # Per-cluster estimated thresholds, harmful-heat exposure/slope, and productivity from the
-# panel behind Figure 6 (output/exhibits/figure_data/cluster_knot_outcomes.csv, built by
-# 100_..._exhibits.R). Exposed so the Results discussion of Figure 6 quotes the cluster
+# panel behind Figure 3 (output/exhibits/figure_data/cluster_knot_outcomes.csv, built by
+# 100_..._exhibits.R). Exposed so the Results discussion of Figure 3 quotes the cluster
 # numbers instead of hard-coding them. DD3_slope is already on the x10^3 scale shown in the
 # figure's beta_3 panel.
 ck <- rd_csv("cluster_knot_outcomes.csv")
@@ -384,7 +363,9 @@ for (i in seq_len(nrow(ck))) {
   clusters[[sl]] <- list(
     name     = ck$series[i],
     Tmin     = round(ck$Tmin[i]),
-    Tmax     = round(ck$Tmax[i]),
+    Tmax     = round(ck$Tmax[i], 1),
+    Tmax_lo  = round(ck$Tmax_lo[i], 1),
+    Tmax_hi  = round(ck$Tmax_hi[i], 1),
     dd3_mean = round(ck$DD3_mean[i], 0),
     slope    = round(ck$DD3_slope[i], 2),   # harmful-heat slope, x10^3 (matches figure)
     yield    = round(ck$yield[i], 2),
@@ -429,9 +410,9 @@ assoc <- list(
 ## --- Availability + cattle warming impacts (summary_availability / summary_cattle) ---
 # County-level % impacts (Estimate_0000 / cattleA_0000). These summaries carry NO national
 # aggregate row, so the national figure is the mean over counties by scenario (matching the
-# .national() reduction in 100_..._exhibits.R). Feeds Figures 7-10 and the availability text.
-av <- keep_gw(rd_rds("summary_availability.rds"))
-ca <- keep_gw(rd_rds("summary_cattle.rds"))
+# .national() reduction in 100_..._exhibits.R). Feeds the availability text.
+av <- rd_rds("summary_availability.rds")
+ca <- rd_rds("summary_cattle.rds")
 av[, warming_scenario := as.numeric(warming_scenario)]
 ca[, warming_scenario := as.numeric(warming_scenario)]
 nat_mean <- function(dt, val, scen)
@@ -517,7 +498,7 @@ cattle_exposure$tab_s1 <- stats::setNames(data.frame(
   formatC(vapply(as.character(.qs$quartile), .qi, numeric(1), s = 3.0), format = "f", digits = 1),
   stringsAsFactors = FALSE),
   c("Alfalfa per head (county quartile)", "Tons of alfalfa per head", "Counties",
-    "Share of U.S. cattle (%)", "Yield change, +1\u00B0C (%)", "Yield change, +3\u00B0C (%)"))
+    "Share of U.S. cattle (percent)", "Yield change, +1\u00B0C (percent)", "Yield change, +3\u00B0C (percent)"))
 # Figure 6c bivariate map (+1 C): % of U.S. cattle in each yield-class x density-tercile cell
 .mc <- as.data.table(ce$map_cells)
 cattle_exposure$map <- list(
@@ -540,88 +521,44 @@ if (!isTRUE(all.equal(unname(unlist(cattle_exposure$acre_w)),
   stop("guardrail: 010's acreage-weighted national impacts differ from objs$impact. ",
        "Re-run 010 after 008.", call. = FALSE)
 
-## --- Guardrails: prose claims about signs, orderings, and significance ------
-# The section prose makes comparative/qualitative claims (degree-day signs and DD3
-# significance in Section 4.1; cluster slope/knot/yield/R-squared orderings in Sections
-# 4.1/5; the positive cattle-inventory responsiveness in Section 4.3). The numeric values
-# are wired to objs, but the comparative WORDING is not; these checks stop the render with
-# a clear message if a re-estimate makes the prose false, so the text is corrected
-# deliberately rather than shipping a contradiction. (Mirrors assert_state_sign above.)
+## --- Claims made in words -------------------------------------------------
+# The numbers in the text update by themselves; these wordings do not. If one stops being
+# true, the build stops and names it, so the sentence can be rewritten.
+sgn   <- function(st, scen) sapply(st, function(x) sign(impact_state[[x]][[scen]]))
+slope <- function(nm, v) sapply(WINDOW_PERIODS, function(per) cget(nm, per, v))
+s10   <- sort(sapply(impact_state, function(x) x$s10))
+cl    <- clusters
+ce_q  <- function(k) unlist(cattle_exposure[c("q_lowest","q_low","q_high","q_highest")] |> lapply(function(x) x[[k]]))
 
-# (a) Degree-day signs + DD3 significance (Results 5.1). Prose: DD1 positive & significant,
-#     DD2 insignificant, DD3 negative & significant at 1% in all six windows.
-if (!(relation$DD1$estimate > 0))
-  stop("guardrail: prose calls the below-lower degree-day coefficient positive, but it is ",
-       signif(relation$DD1$estimate, 3), ". Update Section 4.1.", call. = FALSE)
-if (!(relation$DD3$estimate < 0))
-  stop("guardrail: prose calls the above-upper degree-day coefficient negative, but it is ",
-       signif(relation$DD3$estimate, 3), ". Update Section 4.1.", call. = FALSE)
-if (!(relation$DD1$p_value < 0.10))
-  stop("guardrail: prose calls the below-lower coefficient significant, but p = ",
-       signif(relation$DD1$p_value, 3), ". Update Section 4.1.", call. = FALSE)
-# DD3 negative and significant at the 1% level across all six accumulation windows.
-.dd3_p_all <- vapply(WINDOW_PERIODS, function(per) cget("DD3", per, "p_value"), numeric(1))
-.dd3_e_all <- vapply(WINDOW_PERIODS, function(per) cget("DD3", per, "Estimate"), numeric(1))
-if (!all(.dd3_e_all < 0 & .dd3_p_all < 0.01, na.rm = TRUE))
-  stop("guardrail: prose says DD3 is negative and significant at 1% in all six windows, ",
-       "but that fails for window(s) ",
-       paste(WINDOW_MONTHS[!(.dd3_e_all < 0 & .dd3_p_all < 0.01)], collapse = ", "),
-       " months. Update the Table 2 robustness sentence in Section 4.1.", call. = FALSE)
-
-# (b) Cluster orderings (Results 5.1 / Discussion 6). Prose: Southern harmful-heat slope
-#     most negative, then Humid, then Northern; Desert slope least negative ("almost flat");
-#     Desert has the highest DD3 exposure and highest yield; Desert within-county fit tightest.
-.cl <- clusters
-if (!(.cl$southern$slope < .cl$humid$slope && .cl$humid$slope < .cl$northern$slope))
-  stop("guardrail: prose orders harmful-heat slopes Southern < Humid < Northern (most to ",
-       "least negative), but the data give Southern=", .cl$southern$slope, ", Humid=",
-       .cl$humid$slope, ", Northern=", .cl$northern$slope, ". Update Section 4.1.", call. = FALSE)
-if (!(.cl$desert$slope > max(.cl$southern$slope, .cl$humid$slope, .cl$northern$slope)))
-  stop("guardrail: prose calls the Desert harmful-heat slope the least negative (almost ",
-       "flat), but it is not the largest. Update Sections 4.1/5.", call. = FALSE)
-if (!(.cl$desert$dd3_mean > max(.cl$southern$dd3_mean, .cl$humid$dd3_mean, .cl$northern$dd3_mean)))
-  stop("guardrail: prose calls the Desert's above-upper heat exposure the highest of any ",
-       "cluster, but it is not. Update Sections 4.1/5.", call. = FALSE)
-if (!(.cl$desert$yield > max(.cl$southern$yield, .cl$humid$yield, .cl$northern$yield)))
-  stop("guardrail: prose calls the Desert yield the highest of any cluster, but it is not. ",
-       "Update Section 4.1.", call. = FALSE)
-if (!(.cl$desert$rsq >= max(.cl$southern$rsq, .cl$humid$rsq, .cl$northern$rsq)))
-  stop("guardrail: prose calls the Desert within-county fit the tightest, but its R-squared ",
-       "is not the highest. Update Section 4.1.", call. = FALSE)
-
-# (c) Cattle-inventory responsiveness (Section 3). Prose: positive across nearly the entire
-#     country (median elasticity positive).
-if (!(livestock$responsiveness > 0))
-  stop("guardrail: prose calls cattle-inventory responsiveness positive across nearly the ",
-       "entire country, but the median elasticity is ", livestock$responsiveness,
-       ". Update Section 4.3.", call. = FALSE)
-
-# (d) Cattle exposure (Sections 4.4 / 5, abstract). Prose: the cattle-weighted loss is
-#     "more than twice" the acreage-weighted one in every scenario, and losses shrink
-#     monotonically from the lowest to the highest alfalfa-per-head quartile.
-if (!(cattle_exposure$ratio_min > 2))
-  stop("guardrail: prose says the cattle-weighted loss is more than twice the acreage-",
-       "weighted loss in every scenario, but the smallest ratio is ",
-       cattle_exposure$ratio_min, ". Update Sections 4.4/5.", call. = FALSE)
-# Prose (4.4): "the gap between the two is negative in every bootstrap draw".
-if (!(cattle_exposure$share_gap_neg_min == 1))
-  stop("guardrail: prose says the cattle-weighted loss exceeds the acreage-weighted loss in every ",
-       "bootstrap draw, but in some scenario only ", round(100 * cattle_exposure$share_gap_neg_min, 1),
-       "% of draws agree. Update Section 4.4.", call. = FALSE)
-# Prose (4.4, Figure 6b): the cattle share in counties losing >= 5% exceeds the acreage share.
-for (k in c("s10", "s30"))
-  if (!(cattle_exposure$share_loss5[[k]] > cattle_exposure$acre_share_loss5[[k]]))
-    stop("guardrail: prose contrasts a larger share of cattle than of alfalfa acres in counties ",
-         "losing >= 5%, but under ", k, " the cattle share is ", cattle_exposure$share_loss5[[k]],
-         "% and the acreage share ", cattle_exposure$acre_share_loss5[[k]], "%.", call. = FALSE)
-for (k in c("s10", "s30")) {
-  .qv <- c(cattle_exposure$q_lowest[[k]], cattle_exposure$q_low[[k]],
-           cattle_exposure$q_high[[k]], cattle_exposure$q_highest[[k]])
-  if (is.unsorted(.qv))
-    stop("guardrail: prose says cattle-weighted losses shrink from the lowest to the ",
-         "highest alfalfa-per-head quartile, but under ", k, " they are ",
-         paste(.qv, collapse = ", "), ". Update Section 4.4.", call. = FALSE)
-}
+claims <- c(
+  "Methods: both thresholds, when estimated, settle 3C apart"          = knots$free_upper - knots$free_lower < 3.05,
+  "4.1: slope between thresholds positive, 1 percent, all windows"     = all(slope("DD2","Estimate") > 0 & slope("DD2","p_value") < 0.01),
+  "4.1: slope above threshold negative, 1 percent, all windows"        = all(slope("DD3","Estimate") < 0 & slope("DD3","p_value") < 0.01),
+  "4.1: slope below 10C not different from zero in any window"         = all(slope("DD1","p_value") >= 0.10),
+  "4.1: slope above threshold more than twice the one below it"        = abs(relation$DD3$estimate) > 2*relation$DD2$estimate,
+  "4.1/5: threshold well below the 29C of row crops"                   = knots$upper_hi < 29,
+  "4.1: harmful slope largest in Humid, then Northern, then Southern"  = cl$humid$slope < cl$northern$slope & cl$northern$slope < cl$southern$slope,
+  "4.1: South has more heat above its threshold than North and Humid"  = cl$southern$dd3_mean > max(cl$northern$dd3_mean, cl$humid$dd3_mean),
+  "4.1/5: Desert has the flattest slope, highest yield, tightest fit"  = cl$desert$slope > cl$southern$slope &
+    cl$desert$yield > max(cl$southern$yield, cl$humid$yield, cl$northern$yield) & cl$desert$rsq >= max(cl$southern$rsq, cl$humid$rsq, cl$northern$rsq),
+  "4.1/5: Desert has the most heat above its threshold"                = cl$desert$dd3_mean > max(cl$southern$dd3_mean, cl$humid$dd3_mean, cl$northern$dd3_mean),
+  "4.2: national interval includes zero at +0.5C, not from +1C"        = impact_hi$s05 > 0 & all(unlist(impact_hi[SCEN_KEYS[-1]]) < 0),
+  "4.2: same loss under the three alternative baselines"               = diff(range(unlist(baseline[c("1961_1990","1971_2000","1981_2010")]))) <= 0.1,
+  "4.2: sharpest declines in FL, LA, TX, MS, SC"                       = setequal(names(s10)[1:5], c("FL","LA","TX","MS","SC")),
+  "4.2: MI, WI, MN close to zero"                                      = max(abs(s10[c("MI","WI","MN")])) <= 0.5,
+  "4.2: states gaining at +1C"                                         = all(sgn(c("ME","VT","MI","WI","WA","OR","MT"),"s10") > 0),
+  "4.2: states losing at +1C"                                          = all(sgn(c("NJ","MN","IL","IN","IA","OH","SD","AZ","UT","CA","KS","FL","LA","TX","MS","SC"),"s10") < 0),
+  "4.2: ME, VT, MA gain and AL, LA, FL lose at +0.5C"                  = all(sgn(c("ME","VT","MA"),"s05") > 0) & all(sgn(c("AL","LA","FL"),"s05") < 0),
+  "4.2: LA and FL lose at +1.5C"                                       = all(sgn(c("LA","FL"),"s15") < 0),
+  "4.2: MA turns negative by +2C; ME, VT, WA still gain at +3C"        = sgn("MA","s15") > 0 & sgn("MA","s20") < 0 & all(sgn(c("ME","VT","WA"),"s30") > 0),
+  "4.2: FL, TX, MO, KS lose at +3C"                                    = all(sgn(c("FL","TX","MO","KS"),"s30") < 0),
+  "4.3: cattle responsiveness positive"                                = livestock$responsiveness > 0,
+  "4.4/5: cattle-weighted loss more than twice the acreage-weighted"   = cattle_exposure$ratio_min > 2,
+  "4.4: cattle-weighted loss larger in every bootstrap draw"           = cattle_exposure$share_gap_neg_min == 1,
+  "4.4: more cattle than acres in counties losing 5 percent or more"   = cattle_exposure$share_loss5$s10 > cattle_exposure$acre_share_loss5$s10 &
+    cattle_exposure$share_loss5$s30 > cattle_exposure$acre_share_loss5$s30,
+  "4.4: losses shrink as alfalfa per head grows"                       = !is.unsorted(ce_q("s10")) & !is.unsorted(ce_q("s30")))
+if (!all(claims %in% TRUE)) stop("text does not match the results:\n  ", paste(names(claims)[!claims %in% TRUE], collapse = "\n  "), call. = FALSE)
 
 ## --- Assemble + write ------------------------------------------------------
 objs <- list(
@@ -630,7 +567,7 @@ objs <- list(
     window_months = WINDOW_MONTHS[match(PREFERRED_PERIOD, WINDOW_PERIODS)],
     baseline = PREFERRED_BASE, generated = as.character(Sys.time())),
   summary = summ, knots = knots, window_selection = window_selection,
-  relation = relation, coef = coef, impact = impact,
+  relation = relation, coef = coef, impact = impact, impact_lo = impact_lo, impact_hi = impact_hi,
   impact_state = impact_state, county_share = county_share, spatial = spatial,
   baseline = baseline, window = window, assoc = assoc, clusters = clusters,
   impact_avail = impact_avail, impact_cattle = impact_cattle, livestock = livestock,

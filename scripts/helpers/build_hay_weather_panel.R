@@ -1,8 +1,7 @@
 #' Build county-level hay yield and weather panel data
 #'
 #' Constructs a county-level panel dataset by combining PRISM weather data with
-#' NASS hay production data for a selected crop. The function filters weather
-#' records to the baseline warming scenario (`warming_scenario == 0`), aggregates
+#' NASS hay production data for a selected crop. The function aggregates
 #' monthly or seasonal weather measures to the requested target period, merges
 #' the results with county-level hay yield data, and creates additional derived
 #' variables commonly used in regression analysis.
@@ -18,9 +17,8 @@
 #' @details
 #' The function performs the following steps:
 #' \itemize{
-#'   \item Reads PRISM weather data from `"data/prism_weather.rds"` and keeps
-#'   only records where `warming_scenario == 0`.
-#'   \item Selects weather periods based on `target_periods`.
+#'   \item Reads the PRISM weather files in `prism_weather_directory`, keeping the
+#'   periods selected by `target_periods`.
 #'   \item Replaces negative values with zero for precipitation, freeze,
 #'   growing degree day variables (`dday*`), and extreme weather variables
 #'   (`exp*`).
@@ -67,16 +65,11 @@ build_hay_weather_panel <- function(crop = "hay_alfalfa", target_periods = 107, 
       list.files(prism_weather_directory,full.names = T),
       function(file){
         tryCatch({
-          return(readRDS(file))
+          # keep only the requested periods while reading: same result, far less memory
+          w <- data.table::as.data.table(readRDS(file))
+          if (!target_periods %in% 1:12) w[period %in% target_periods] else w[period %in% seq_len(target_periods)]
         }, error=function(e){NULL})
-      }), fill = TRUE);gc()
-
-  if (!target_periods %in% 1:12) {
-    weather <- weather[period %in% target_periods]
-  } else {
-    weather <- weather[period %in% 1:12]
-    weather <- weather[period <= target_periods, ]
-  }
+      }), fill = TRUE)
 
   weather_vars <- c(
     "precipitation",
@@ -120,9 +113,8 @@ build_hay_weather_panel <- function(crop = "hay_alfalfa", target_periods = 107, 
     stringr::str_pad(county_code, pad = "0", 3)
   )]
   
-  panel <- doBy::summaryBy(commodity_year ~ fip, data = data, FUN = length)
-  panel <- panel[panel$commodity_year.length >= 2, ]
-  data <- data[fip %in% panel$fip]
+  n_years <- table(data$fip)                          # at least two yearly observations
+  data <- data[fip %in% names(n_years)[n_years >= 2]]
 
   data$lny <- log(data$yield)
   data$ppt <- data$precipitation / 25.4

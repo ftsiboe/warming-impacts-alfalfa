@@ -1,7 +1,7 @@
 #-----------------------------------------------
 # Preliminaries                              ####
-# Availability & Associations (geographically weighted, per county) - pulled OUT
-# of the bootstrap. These are built from the FIXED production cross-section
+# Availability & Associations (geographically weighted, per county), outside the
+# bootstrap. These are built from the FIXED production cross-section
 # (spatial_representation: area, yield, cattle) and do NOT depend on the knots,
 # the climate scenarios, or the bootstrap, so they are estimated ONCE here:
 #   * avail00 = prod00 + m(prod00), the neighbour-weighted (self-excluded) mean of
@@ -10,8 +10,8 @@
 #   both under all 50 gwkit specs (10 distance presets x 5 kernels) -> per-county
 #   MEDIAN consensus (+ mean retained), plus a national global OLS row (fip 00000).
 #
-# The WARMING-scenario availability (avail05..avail30) still depends on the yield
-# impacts and is produced by the bootstrap stage.
+# The WARMING-scenario availability (avail05..avail30) depends on the yield impacts
+# and is produced by 009.
 #
 # Output: output/availability_associations.rds
 #         $availability  (fip, prod00, prod00_LM, avail00 + *_specmean)

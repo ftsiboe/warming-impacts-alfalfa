@@ -1,5 +1,5 @@
-# Normalize line endings: store text as LF in the repo (fixes mixed CRLF/LF
-# across the scripts, e.g. 002_*.R), let git handle the working-copy checkout.
+# Normalize line endings: store text as LF in the repo, let git handle the
+# working-copy checkout.
 * text=auto eol=lf
 
 # Explicit text types

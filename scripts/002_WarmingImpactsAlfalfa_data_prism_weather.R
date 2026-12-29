@@ -70,7 +70,7 @@ function(){
         return(ARRAY)
       }),fill = T)
 
-  ARRAY <- ARRAY[ARRAY$done %in% F,] # 1136/2911
+  ARRAY <- ARRAY[ARRAY$done %in% F,]
   ARRAY <- ARRAY[order(-ARRAY$year),]
   # ARRAY <- ARRAY[state_ab %in% "KS"]
 

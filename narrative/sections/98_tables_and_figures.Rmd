@@ -15,7 +15,7 @@
 ## Tables
 
 ::: {custom-style="Exhibit Title"}
-**Table 1: Means and standard deviations of county level alfalfa production and weather**
+**Table 1. Means and Standard Deviations of County-Level Alfalfa Production and Weather**
 :::
 
 ```{r table1}
@@ -27,11 +27,11 @@ ft_tab(objs$summary$tab, measure = 6.5, first_col = 0.62)
 :::
 
 ```{=openxml}
-<w:p><w:pPr><w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="326"/></w:sectPr></w:pPr></w:p>
+<w:p><w:pPr><w:sectPr><w:footerReference w:type="default" r:id="rId9"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="326"/></w:sectPr></w:pPr></w:p>
 ```
 
 ::: {custom-style="Exhibit Title"}
-**Table 2: Regression coefficients**
+**Table 2. Regression Coefficients**
 :::
 
 ```{r table2}
@@ -39,7 +39,7 @@ ft_tab(objs$coef$tab, measure = 9, first_col = 0.28)
 ```
 
 ::: {custom-style="Exhibit Note"}
-*Notes: Coefficients and standard errors are reported ×1000; the †† in the column header marks the preferred window (`r objs$window_selection$chosen_months` months). Significance levels: \* p<0.10, \*\* p<0.05, \*\*\* p<0.01. Standard errors in parentheses, clustered at year level.*
+*Notes: Coefficients and standard errors are reported ×1000; the †† in the column header marks the preferred window (`r objs$window_selection$chosen_months` months). Significance levels: \* p<0.10, \*\* p<0.05, \*\*\* p<0.01. The upper threshold is estimated separately for each window, with its 95 percent bootstrap interval in brackets. Standard errors in parentheses are from the year-block bootstrap (100 draws), which re-estimates the threshold in every draw; a degree-day coefficient of 0.000 without a standard error is held at zero by its sign restriction, and one whose 95 percent interval reaches zero carries no star. Test statistics use a covariance matrix clustered by year; the first three are chi-squared statistics and the last is a Honda test.*
 :::
 
 ```{=openxml}
@@ -48,92 +48,92 @@ ft_tab(objs$coef$tab, measure = 9, first_col = 0.28)
 
 ## Figures
 
-::: {custom-style="Exhibit Title"}
-**Figure 1. Alfalfa and Cattle Producing Areas in the U.S. (2002-2022)**
-:::
-
 ::: {custom-style="Exhibit Image"}
 ![Figure 1](../output/exhibits/spatial_Rep.png){width=6.5in}
 :::
 
+::: {custom-style="Exhibit Title"}
+**Figure 1. Alfalfa and cattle producing areas in the U.S., 2002–2022**
+:::
+
 ::: {custom-style="Exhibit Note"}
-*Notes: Each panel is a county-level average over 2002–2022 from USDA NASS survey data, supplemented with the 2002, 2007, 2012, 2017, and 2022 Censuses of Agriculture: (a) harvested area (1,000 acres), (b) production (1,000 tons), (c) yield (tons per acre), and (d) cattle inventory (1,000 head). Panels (a)–(c) are computed as independent county means, so average area times average yield need not equal average production.*
+*Notes: Each panel is a county-level average over 2002–2022 from USDA NASS survey data, supplemented with the 2002, 2007, 2012, 2017, and 2022 Censuses of Agriculture: (a) harvested area (thousand acres), (b) production (thousand tons), (c) yield (tons per acre), and (d) cattle inventory (thousand head). Panels (a)–(c) are computed as independent county means, so average area times average yield need not equal average production.*
 :::
 
 \newpage
-
-::: {custom-style="Exhibit Title"}
-**Figure 2. Nonlinear Relation Between Temperature and U.S. Alfalfa Yields (`r objs$summary$year_min`-`r objs$summary$year_max`)**
-:::
 
 ::: {custom-style="Exhibit Image"}
 ![Figure 2](../output/exhibits/Nonlinear_Relation.png){width=6.3in}
 :::
 
+::: {custom-style="Exhibit Title"}
+**Figure 2. Nonlinear relation between temperature and U.S. alfalfa yields, `r objs$summary$year_min`–`r objs$summary$year_max`**
+:::
+
 ::: {custom-style="Exhibit Note"}
-*Notes: The upper panel plots the estimated response of log alfalfa yield to growing-season temperature from the national piecewise degree-day model (preferred `r objs$window_selection$chosen_months`-month accumulation window); the shaded band is the 95% year-block bootstrap interval and the vertical breaks mark the estimated `r fmt_degC(objs$knots$lower)` and `r fmt_degC(objs$knots$upper)` thresholds. The lower panel shows the distribution of growing-season degree-day exposure across the county-year panel.*
+*Notes: The upper panel plots the estimated response of log alfalfa yield to growing-season temperature from the national piecewise degree-day model (preferred `r objs$window_selection$chosen_months`-month accumulation window); the shaded band is the 95 percent year-block bootstrap interval and the kinks in the curve mark the fixed lower threshold (`r fmt_degC(objs$knots$lower)`) and the estimated upper threshold (`r fmt_degC(objs$knots$upper)`). The lower panel shows average growing-season exposure to each 1°C temperature interval, in days.*
 :::
 
 ```{=openxml}
 <w:p><w:pPr><w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="326"/></w:sectPr></w:pPr></w:p>
 ```
 
-::: {custom-style="Exhibit Title"}
-**Figure 3. Agro-Climatic Clusters: Estimated Temperature Thresholds and Degree-Day Responses**
-:::
-
 ::: {custom-style="Exhibit Image"}
 ![Figure 3](../output/exhibits/cluster_knot_outcomes.png){width=8.0in}
 :::
 
+::: {custom-style="Exhibit Title"}
+**Figure 3. Agro-climatic clusters: estimated temperature thresholds and degree-day responses**
+:::
+
 ::: {custom-style="Exhibit Note"}
-*Notes: Counties are partitioned into four agro-climatic clusters by k-means clustering on standardized climatic and county-scale features. The central map shows cluster membership; the surrounding panels report each cluster's estimated lower and upper temperature thresholds, its degree-day slopes (×10^−3^), and its mean yield, cattle inventory, harvested acres, within-county R-squared, and cross-validation error, alongside a full-sample reference bar. Cluster estimates come from the cluster-specific piecewise degree-day model.*
+*Notes: Counties are partitioned into four agro-climatic clusters by k-means clustering on standardized climatic and county-scale features. The central map shows cluster membership; the surrounding panels report each cluster's estimated upper temperature threshold with its 95 percent year-block bootstrap interval, its degree-day slopes (×10^−3^), and its number of counties, mean yield, cattle inventory, harvested acres, and within-county R-squared, alongside a full-sample reference bar. The lower threshold is fixed at `r fmt_degC(objs$knots$lower)` in every cluster.*
 :::
 
 ```{=openxml}
 <w:p><w:pPr><w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="326"/></w:sectPr></w:pPr></w:p>
 ```
-
-::: {custom-style="Exhibit Title"}
-**Figure 4. Predicted Alfalfa Yield Impacts: National Means and County-Level Detail**
-:::
 
 ::: {custom-style="Exhibit Image"}
 ![Figure 4](../output/exhibits/predicted_mean_and_county_impacts_yield.png){width=7.8in}
 :::
 
+::: {custom-style="Exhibit Title"}
+**Figure 4. Predicted alfalfa yield impacts: national means and county-level detail**
+:::
+
 ::: {custom-style="Exhibit Note"}
-*Notes: Predicted percentage change in alfalfa yield under uniform warming, relative to the 1991–2020 baseline climate. Panel (a) reports the national, alfalfa-acreage-weighted mean impact by scenario with 95% year-block bootstrap intervals; panel (b) maps the county-level impact for each scenario from +0.5 to +3.0 °C. Green denotes yield gains and red losses.*
+*Notes: Predicted percentage change in alfalfa yield under uniform warming, relative to the 1991–2020 baseline climate. Panel (a) reports the national, alfalfa-acreage-weighted mean impact with 95 percent year-block bootstrap intervals, by warming scenario and, for +1°C, by baseline climate period, accumulation window, and hay type; panel (b) maps the county-level impact for each scenario from +0.5 to +3.0 °C. Green denotes yield gains and red losses.*
 :::
 
 ```{=openxml}
 <w:p><w:pPr><w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="326"/></w:sectPr></w:pPr></w:p>
 ```
 
-::: {custom-style="Exhibit Title"}
-**Figure 5. Baseline Alfalfa Availability and the Responsiveness of Cattle Inventory to Availability**
-:::
-
 ::: {custom-style="Exhibit Image"}
 ![Figure 5](../output/exhibits/availability_cattle.png){width=5.3in}
 :::
 
+::: {custom-style="Exhibit Title"}
+**Figure 5. Baseline alfalfa availability and the responsiveness of cattle inventory to availability**
+:::
+
 ::: {custom-style="Exhibit Note"}
-*Notes: Panel (a) maps baseline alfalfa availability—a county's own production plus the neighbor-weighted production it can draw on, averaged over 2002–2022. Panel (b) maps the local elasticity of cattle inventory with respect to availability from geographically weighted regression. Both are per-county medians across the 50 kernel × distance-metric specifications.*
+*Notes: Panel (a) maps baseline alfalfa availability (a county's own production plus the neighbor-weighted production it can draw on, averaged over 2002–2022). Panel (b) maps the local elasticity of cattle inventory with respect to availability from geographically weighted regression. Both are per-county medians across the 50 kernel × distance-metric specifications.*
 :::
 
 \newpage
-
-::: {custom-style="Exhibit Title"}
-**Figure 6. Alfalfa Yield Impacts and U.S. Cattle Inventory under Uniform Warming**
-:::
 
 ::: {custom-style="Exhibit Image"}
 ![Figure 6](../output/exhibits/cattle_exposure.png){width=6.4in}
 :::
 
+::: {custom-style="Exhibit Title"}
+**Figure 6. Alfalfa yield impacts and U.S. cattle inventory under uniform warming**
+:::
+
 ::: {custom-style="Exhibit Note"}
-*Notes: Panel (a) averages the predicted county alfalfa yield changes under each uniform warming scenario twice: weighted by alfalfa harvested acres (green; the national impacts of Figure 4) and by county cattle inventory (red). Shaded bands are 95% year-block bootstrap intervals for each average; because both averages are computed from the same draws, the gap between them is estimated more precisely than the overlap of the bands suggests (Section 4.4). Panel (b) gives the share of U.S. cattle inventory (red) and of alfalfa acres (green) in counties whose yield falls by at least 5%. Panel (c) maps each county's yield change under +1°C (gain, loss of 0–5%, loss of at least 5%) against its cattle density (terciles of cattle per square mile, split at `r objs$cattle_exposure$map$dens_low` and `r objs$cattle_exposure$map$dens_high` head); numbers in the legend cells are the share of U.S. cattle in each class. Density is used for display only; all averages and shares are weighted by head counts. Grey counties have no cattle or no estimate.*
+*Notes: Panel (a) averages the predicted county alfalfa yield changes under each uniform warming scenario twice: weighted by alfalfa harvested acres (green; the national impacts of Figure 4) and by county cattle inventory (red). Shaded bands are 95 percent year-block bootstrap intervals for each average; because both averages are computed from the same draws, the gap between them is estimated more precisely than the overlap of the bands suggests. Panel (b) gives the share of U.S. cattle inventory (red) and of alfalfa acres (green) in counties whose yield falls by at least 5 percent. Panel (c) maps each county's yield change under +1°C (gain, loss of 0–5 percent, loss of at least 5 percent) against its cattle density (terciles of cattle per square mile, split at `r objs$cattle_exposure$map$dens_low` and `r objs$cattle_exposure$map$dens_high` head); numbers in the legend cells are the share of U.S. cattle in each class. Density is used for display only; all averages and shares are weighted by head counts. Grey counties have no cattle or no estimate.*
 :::
 
 \newpage
@@ -141,7 +141,7 @@ ft_tab(objs$coef$tab, measure = 9, first_col = 0.28)
 # Supplementary Material
 
 ::: {custom-style="Exhibit Title"}
-**Table S1: Cattle-weighted alfalfa yield change by local alfalfa supply per head of cattle**
+**Table S1. Cattle-Weighted Alfalfa Yield Change by Local Alfalfa Supply per Head of Cattle**
 :::
 
 ```{r tableS1}
@@ -149,45 +149,45 @@ ft_tab(objs$cattle_exposure$tab_s1, measure = 6.5, first_col = 0.22)
 ```
 
 ::: {custom-style="Exhibit Note"}
-*Notes: Counties with cattle are split into four equal-count groups by alfalfa production per head of cattle (2002–2022 averages). Yield changes are cattle-weighted averages of the predicted county impacts, relative to the 1991–2020 baseline. Previously panel (d) of Figure 6.*
+*Notes: Counties with cattle are split into four equal-count groups by alfalfa production per head of cattle (2002–2022 averages). Yield changes are cattle-weighted averages of the predicted county impacts, relative to the 1991–2020 baseline.*
 :::
 
 \newpage
-
-::: {custom-style="Exhibit Title"}
-**Figure S1. Distribution of Regression Variables**
-:::
 
 ::: {custom-style="Exhibit Image"}
 ![Figure S1](../output/exhibits/regression_variables.png){width=5.4in}
 :::
 
+::: {custom-style="Exhibit Title"}
+**Figure S1. Distribution of regression variables**
+:::
+
 ::: {custom-style="Exhibit Note"}
-*Notes: Year-by-year distributions across counties (boxplots) of the regression variables: (a) alfalfa yield (tons per acre); (b) beneficial degree-days below `r fmt_degC(objs$knots$lower)`; (c) mid-range degree-days between `r fmt_degC(objs$knots$lower)` and `r fmt_degC(objs$knots$upper)`; (d) harmful degree-days above `r fmt_degC(objs$knots$upper)`; and (e) growing-season precipitation (inches).*
+*Notes: Year-by-year distributions across counties (boxplots) of the regression variables: (a) alfalfa yield (tons per acre); (b) degree-days below `r fmt_degC(objs$knots$lower)`; (c) beneficial degree-days between `r fmt_degC(objs$knots$lower)` and `r fmt_degC(objs$knots$upper)`; (d) harmful degree-days above `r fmt_degC(objs$knots$upper)`; and (e) growing-season precipitation (inches).*
 :::
 
 \newpage
-
-::: {custom-style="Exhibit Title"}
-**Figure S2. Cross-Specification Sign Agreement of the Cattle-Inventory Responsiveness Estimate**
-:::
 
 ::: {custom-style="Exhibit Image"}
 ![Figure S2](../output/exhibits/sign_agreement.png){width=6.5in}
 :::
 
+::: {custom-style="Exhibit Title"}
+**Figure S2. Cross-specification sign agreement of the cattle-inventory responsiveness estimate**
+:::
+
 ::: {custom-style="Exhibit Note"}
-*Notes: Distribution across counties of the share of the 50 kernel × distance-metric specifications whose estimated cattle-inventory responsiveness agrees in sign with the per-county consensus (median). Mass near 100% indicates that the sign of the estimate is stable to the choice of spatial weighting.*
+*Notes: Distribution across counties of the share of the 50 kernel × distance-metric specifications whose estimated cattle-inventory responsiveness agrees in sign with the per-county consensus (median). Mass near 100 percent indicates that the sign of the estimate is stable to the choice of spatial weighting.*
 :::
 
 \newpage
 
-::: {custom-style="Exhibit Title"}
-**Figure S3. Decomposition of Cattle-Inventory Responsiveness into Own-County and Neighboring Production**
-:::
-
 ::: {custom-style="Exhibit Image"}
 ![Figure S3](../output/exhibits/associations.png){width=6.5in}
+:::
+
+::: {custom-style="Exhibit Title"}
+**Figure S3. Decomposition of cattle-inventory responsiveness into own-county and neighboring production**
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -196,26 +196,26 @@ ft_tab(objs$cattle_exposure$tab_s1, measure = 6.5, first_col = 0.22)
 
 \newpage
 
-::: {custom-style="Exhibit Title"}
-**Figure S4. Predicted County-Level Alfalfa Availability Impacts by Warming Scenario**
-:::
-
 ::: {custom-style="Exhibit Image"}
 ![Figure S4](../output/exhibits/predicted_county_impacts_availability.png){width=6.0in}
 :::
 
+::: {custom-style="Exhibit Title"}
+**Figure S4. Predicted county-level alfalfa availability impacts by warming scenario**
+:::
+
 ::: {custom-style="Exhibit Note"}
-*Notes: Predicted percentage change in county-level alfalfa availability under each uniform warming scenario (+0.5 to +3.0 °C), relative to the 1991–2020 baseline; red denotes declines. Availability impacts propagate the county-level yield shocks through the fixed neighborhood operator described in Section 3.2.*
+*Notes: Predicted percentage change in county-level alfalfa availability under each uniform warming scenario (+0.5 to +3.0 °C), relative to the 1991–2020 baseline; red denotes declines. Availability impacts propagate the county-level yield shocks through the neighborhood weights described in the methods.*
 :::
 
 \newpage
 
-::: {custom-style="Exhibit Title"}
-**Figure S5. Predicted County-Level Cattle Inventory Impacts by Warming Scenario**
-:::
-
 ::: {custom-style="Exhibit Image"}
 ![Figure S5](../output/exhibits/predicted_county_impacts_cattle.png){width=6.0in}
+:::
+
+::: {custom-style="Exhibit Title"}
+**Figure S5. Predicted county-level cattle inventory impacts by warming scenario**
 :::
 
 ::: {custom-style="Exhibit Note"}

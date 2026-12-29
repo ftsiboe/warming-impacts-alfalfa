@@ -1,9 +1,0 @@
-<!-- MERGED (2026-07): The forage-availability content that formerly stood as its own
-     Section 3 has been reorganized:
-       * the availability measure, the spatial operator (Equations 4-5), and the
-         cattle-inventory GWR estimator now live in Section 3.2 (Methods),
-         03_methods.Rmd, placed after the temperature-yield model; and
-       * the baseline availability / elasticity findings (Figures 2 and S1) now open
-         the results subsection on forage availability, Section 4.3 (04_results.Rmd).
-     This file is no longer included by the master article_warming_effects_alfalfa.Rmd
-     and can be deleted. It is retained only as a pointer to where its content went. -->

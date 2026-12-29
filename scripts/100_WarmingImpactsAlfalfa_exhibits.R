@@ -40,8 +40,8 @@ stnames$State.Abbreviation <- stnames$STUSPS
 
 #-------------------------------
 # Preferred window           ####
-# Highest in-sample R-squared among the candidate windows (5-10 months) that produced
-# valid degree-day knots in 003 (i.e. appear in optimal_knots.rds for hay_alfalfa).
+# Highest in-sample R-squared among the candidate windows (5-10 months) that
+# appear in optimal_knots.rds (004) for hay_alfalfa.
 # Every "preferred spec" exhibit below filters to `preferred_period` rather than a
 # hard-coded window, so the figures track this determination automatically.
 .knots_all      <- as.data.frame(readRDS("output/optimal_knots.rds"))
@@ -123,10 +123,10 @@ Counties$fip<-as.character(paste0(stringr::str_pad(as.numeric(as.character(Count
                                   stringr::str_pad(as.numeric(as.character(Counties$COUNTYFP)), 3, pad = "0")))
 
 # NDSU-branded single-hue sequential ramps (light -> dark), one per panel
-plotlist <- list("area"=list("(a) Alfalfa Acres Harvested",c("#D7E5C8","#00583D"),"1,000 acres"),
-                 "production"=list("(b) Alfalfa Production Output",c("#BED73B","#003524"),"1,000 tons"),
-                 "yield"=list("(c) Alfalfa Yield",c("#9DD9F7","#0F374B"),"1,000 tons/acre"),
-                 "inventory"=list("(d) Cattle inventory (including calves) as of first of january",c("#FEF389","#B83E27"),"1,000 head"))
+plotlist <- list("area"=list("(a) Alfalfa Acres Harvested",c("#D7E5C8","#00583D"),"thousand acres"),
+                 "production"=list("(b) Alfalfa Production Output",c("#BED73B","#003524"),"thousand tons"),
+                 "yield"=list("(c) Alfalfa Yield",c("#9DD9F7","#0F374B"),"tons/acre"),
+                 "inventory"=list("(d) Cattle inventory (including calves) as of January 1",c("#FEF389","#B83E27"),"thousand head"))
 
 fig_fxn <- function(varp){
   # varp <- "inventory"
@@ -173,29 +173,24 @@ save_exhibit("output/exhibits/spatial_Rep.png", Fig1, dpi = 600,width = 10, heig
 #-------------------------------
 # Regression variables       ####
 rm(list= ls()[!(ls() %in% c(Keep.List))])
-knots <- readRDS("output/optimal_knots.rds")
-knots <- knots[(knots$target_periods %in% c(104:112,0) & knots$crop %in% "hay_alfalfa"),]
-knots <- knots[order(knots$cv_error),]
-Tmin <- knots$Tmin[1]
-Tmax <- knots$Tmax[1]
+knots <- as.data.frame(readRDS("output/optimal_knots.rds"))
+knots <- knots[knots$crop %in% "hay_alfalfa" & knots$target_periods %in% preferred_period, ]
+stopifnot(nrow(knots) == 1, knots$main)
+Tmin <- knots$Tmin
+Tmax <- knots$Tmax
 
 data <- build_hay_weather_panel(
   crop = "hay_alfalfa", target_periods = preferred_period,   # data-driven preferred window (Table 1 & Figure 1)
   prism_weather_directory = "data/prism_weather")
 data <- as.data.frame(data)
-data$DD1 <- data[,paste0("dday00")] - data[,paste0("dday",stringr::str_pad(Tmin,pad="0",2))]
-data$DD2 <- data[,paste0("dday",stringr::str_pad(Tmin,pad="0",2))] - data[,paste0("dday",stringr::str_pad(Tmax,pad="0",2))]
-data$DD3 <- data[,paste0("dday",stringr::str_pad(Tmax,pad="0",2))]
-data$DD1 <- ifelse(data$DD1<0,0,data$DD1)
-data$DD2 <- ifelse(data$DD2<0,0,data$DD2)
-data$DD3 <- ifelse(data$DD3<0,0,data$DD3)
+data[c("DD1", "DD2", "DD3")] <- build_dd_segments(data, Tmin, Tmax)
 
-# Degree Days 3
+# Degree Days 1
 DD1 <- ggplot(data=data, aes(x=commodity_year, y=DD1,group = commodity_year)) +
   geom_boxplot(color="#00583D",outlier.size=0.5) +
   labs(title=paste0("(b) Degree-day (below ",Tmin,"°C)"),
        x="\nYear",
-       y ="inches\n",
+       y = NULL,
        caption = "") +
   ers_theme() +
   theme_bw() +
@@ -217,7 +212,7 @@ DD2 <- ggplot(data=data, aes(x=commodity_year, y=DD2,group = commodity_year)) +
   geom_boxplot(color="#00583D",outlier.size=0.5) +
   labs(title=paste0("(c) Degree-day (",Tmin,"°C to ",Tmax,"°C)"),
        x="\nYear",
-       y ="inches\n",
+       y = NULL,
        caption = "") +
   ers_theme() +
   theme_bw() +
@@ -239,7 +234,7 @@ DD3 <- ggplot(data=data, aes(x=commodity_year, y=DD3,group = commodity_year)) +
   geom_boxplot(color="#00583D",outlier.size=0.5) +
   labs(title=paste0("(d) Degree-day (above ",Tmax,"°C)"),
        x="\nYear",
-       y ="inches\n",
+       y = NULL,
        caption = "") +
   ers_theme() +
   theme_bw() +
@@ -261,7 +256,7 @@ ppt <- ggplot(data=data, aes(x=commodity_year, y=ppt,group = commodity_year)) +
   geom_boxplot(color="#00583D",outlier.size=0.5) +
   labs(title="(e) Precipitation (inches)",
        x="\nYear",
-       y ="inches\n",
+       y = NULL,
        caption = "") +
   ers_theme() +
   theme_bw() +
@@ -283,7 +278,7 @@ save_exhibit("output/exhibits/ppt.png", ppt, dpi = 600,width = 9, height = 6)
 yield <- ggplot(data=data[data$yield<15,], aes(x=commodity_year, y=yield,group = commodity_year)) +
   geom_boxplot(color="#00583D",outlier.size=0.5) +
   labs(title="(a) Yield (tons/acre)",
-       x="\nYear", y ="inches\n",
+       x="\nYear", y = NULL,
        caption = "") +
   ers_theme() +
   theme_bw() +
@@ -318,7 +313,7 @@ table1 <- table1[!table1$yield %in% NA,]
 
 # Sample span of the Table 1 estimation panel (min/max commodity year), written out so
 # the article layer (301) can wire the abstract/intro/conclusion/Table 1 note to the
-# actual panel rather than a hard-coded "1951-2022"/"1950-2024" literal.
+# actual panel.
 sample_years <- data.frame(year_min = min(table1$commodity_year, na.rm = TRUE),
                            year_max = max(table1$commodity_year, na.rm = TRUE))
 write.csv(sample_years, "output/exhibits/figure_data/sample_years.csv", row.names = FALSE)
@@ -339,30 +334,31 @@ write.csv(table1,"output/exhibits/figure_data/table1.csv")
 # Regression coefficients    ####
 rm(list= ls()[!(ls() %in% c(Keep.List))])
 res <- as.data.frame(readRDS("output/summary/summary_piecewise.rds"))
-res <- res
 res <- res[res$crop %in% "hay_alfalfa",]
 res <- res[res$climate_base %in% "1991_2020",]
-# 008/boot_summary now emits suffixed columns: point estimate = *_0000, bootstrap SE = *_sd.
-# t_value / p_value are no longer stored, so reconstruct them from the bootstrap SE.
+# 008/boot_summary emits suffixed columns: point estimate = *_0000, bootstrap SE = *_sd.
+# t_value / p_value are computed here from the bootstrap SE.
 res$Estimate <- res$Estimate_0000
 res$StdError <- res$Estimate_sd
 res$t_value  <- res$Estimate / res$StdError
 res$p_value  <- 2 * stats::pnorm(-abs(res$t_value))
+# degree-day slopes whose bootstrap interval reaches zero (their sign limit) get no star
+res$p_value  <- ifelse(is.finite(res$Estimate_lo) & res$Estimate_lo * res$Estimate_hi <= 0, 1, res$p_value)
 res <- res[res$period %in% c(0,104:112),c("name","period","Estimate","StdError","t_value","p_value")]
 res <- res[!grepl("trend",res$name),]
 write.csv(res,"output/exhibits/figure_data/regression_coefficients.csv")
 
 #-------------------------------
 # Cluster knot outcomes      ####
-# Agro-climatic cluster partition (004_..._knots_cluster.R) shown as a labeled
+# Agro-climatic cluster partition (005_..._knots_cluster.R) shown as a labeled
 # county map framed by per-cluster GROSS-MEAN outcome panels. Each panel has one
 # bar per cluster plus a full-sample reference bar. 5 columns x 4 rows, map centered.
 #
-# Layout (clockwise from top-left; see cluster_knot_outcomes mock v6):
+# Layout (clockwise from top-left):
 #   row1:  Equation | Area   | Yield  | Cattle | DD1
 #   row2:  R^2      |  <----   MAP   ---->      | DD2
-#   row3:  CV       |  <----   MAP   ---->      | DD3
-#   row4:  b3       | b2     | b1     | Tmax   | Tmin
+#   row3:  counties |  <----   MAP   ---->      | DD3
+#   row4:  b3       | b2     | b1     | Tmax (two columns)
 # Cluster identity comes from a series-key inset in the map's left margin (colours,
 # incl. the Full-sample grey); every framing panel carries a small coloured symbol
 # chip [DD1]/[b2]/[Tmin]/... tying it to the equation.
@@ -376,13 +372,18 @@ if (is.null(byz$cluster_label)) byz$cluster_label <- paste("Cluster", byz$cluste
 clw <- as.data.frame(readRDS("output/knot_clusters.rds")$clusters)[, c("county_fips","cluster")]
 ckc <- as.data.frame(readRDS("output/optimal_knots_cluster.rds"))
 main_period <- as.integer(unique(ckc$period))[1]
-Tmin_star   <- as.integer(unique(ckc$Tmin_national))[1]
-Tmax_star   <- as.integer(unique(ckc$Tmax_national))[1]
+Tmin_star   <- unique(ckc$Tmin_national)[1]
+Tmax_star   <- unique(ckc$Tmax_national)[1]
+.sk <- as.data.frame(readRDS("output/summary/summary_knots.rds"))
+.sk <- .sk[.sk$crop %in% "hay_alfalfa" & .sk$period %in% main_period & .sk$name %in% "upper", ]
+.ki <- function(g, v) .sk[[v]][match(as.character(g), .sk$group)]
 
-# national slope / R / cv reference (from 003)
-nk <- as.data.frame(readRDS("output/optimal_knots.rds"))
-nk <- nk[nk$crop %in% "hay_alfalfa" & nk$target_periods %in% c(104:112, 0), ]
-nk <- nk[order(nk$cv_error), ][1, ]
+# national slope / R reference: the preferred-window regression reported in Table 2
+.pw <- as.data.frame(readRDS("output/summary/summary_piecewise.rds"))
+.pw <- .pw[.pw$crop %in% "hay_alfalfa" & .pw$period %in% main_period & .pw$climate_base %in% "1991_2020", ]
+.g  <- function(v) .pw$Estimate_0000[.pw$name %in% v][1]
+nk <- data.frame(DD1 = .g("DD1"), DD2 = .g("DD2"), DD3 = .g("DD3"), R = .g("r.squared"))
+stopifnot(all(is.finite(unlist(nk))))
 
 # per-county production & cattle joined to cluster
 sp <- as.data.frame(readRDS("data/spatial_representation.rds"))
@@ -394,14 +395,7 @@ pan <- build_hay_weather_panel(crop = "hay_alfalfa", target_periods = main_perio
                                prism_weather_directory = "data/prism_weather")
 data.table::setDT(pan); pan[, county_fips := stringr::str_pad(as.character(county_fips), 5, pad = "0")]
 pan <- merge(pan, data.table::as.data.table(clw), by = "county_fips")
-padc     <- function(x) stringr::str_pad(x, 2, pad = "0")
-dd_means <- function(dt, tmin, tmax){
-  dt <- data.table::copy(dt)
-  dt[, D1 := pmax(get("dday00") - get(paste0("dday", padc(tmin))), 0)]
-  dt[, D2 := pmax(get(paste0("dday", padc(tmin))) - get(paste0("dday", padc(tmax))), 0)]
-  dt[, D3 := pmax(get(paste0("dday", padc(tmax))), 0)]
-  c(DD1 = mean(dt$D1, na.rm = TRUE), DD2 = mean(dt$D2, na.rm = TRUE), DD3 = mean(dt$D3, na.rm = TRUE))
-}
+dd_means <- function(dt, tmin, tmax) colMeans(build_dd_segments(dt, tmin, tmax), na.rm = TRUE)
 ddm      <- t(sapply(byz$cluster, function(cc){
   kt <- byz[byz$cluster == cc, ]; dd_means(pan[cluster == cc], kt$Tmin, kt$Tmax) }))
 ddm_full <- dd_means(pan, Tmin_star, Tmax_star)
@@ -413,19 +407,21 @@ am <- tapply(sp$area, sp$cluster, sum, na.rm = TRUE)   # total alfalfa acres (1,
 co <- data.frame(
   series   = byz$cluster_label,
   Tmin = byz$Tmin, Tmax = byz$Tmax,
+  Tmax_lo = .ki(byz$cluster, "Estimate_lo"), Tmax_hi = .ki(byz$cluster, "Estimate_hi"),
   DD1_mean = ddm[, "DD1"], DD2_mean = ddm[, "DD2"], DD3_mean = ddm[, "DD3"],
   DD1_slope = byz$DD1 * 1000, DD2_slope = byz$DD2 * 1000, DD3_slope = byz$DD3 * 1000,
   yield = as.numeric(ym[as.character(byz$cluster)]),
   cattle = as.numeric(cm[as.character(byz$cluster)]),
   acres = as.numeric(am[as.character(byz$cluster)]),
-  n_county = byz$n_county, cv = byz$cv_error, R = byz$R, stringsAsFactors = FALSE)
+  n_county = byz$n_county, R = byz$R, stringsAsFactors = FALSE)
 co <- rbind(co, data.frame(
   series = "Full sample", Tmin = Tmin_star, Tmax = Tmax_star,
+  Tmax_lo = .ki("all", "Estimate_lo"), Tmax_hi = .ki("all", "Estimate_hi"),
   DD1_mean = ddm_full["DD1"], DD2_mean = ddm_full["DD2"], DD3_mean = ddm_full["DD3"],
   DD1_slope = nk$DD1 * 1000, DD2_slope = nk$DD2 * 1000, DD3_slope = nk$DD3 * 1000,
   yield = mean(sp$yield, na.rm = TRUE), cattle = mean(sp$inventory, na.rm = TRUE),
   acres = sum(sp$area, na.rm = TRUE),
-  n_county = nrow(clw), cv = nk$cv_error, R = nk$R, stringsAsFactors = FALSE))
+  n_county = sum(byz$n_county), R = nk$R, stringsAsFactors = FALSE))
 co$series <- factor(co$series, levels = c(byz$cluster_label, "Full sample"))
 write.csv(co, "output/exhibits/figure_data/cluster_knot_outcomes.csv", row.names = FALSE)
 
@@ -455,8 +451,15 @@ mk <- function(col, title, dp, chip = ""){
           plot.title = ggtext::element_markdown(size = 7.6),
           plot.margin = margin(2, 2, 2, 2))
 }
-p_tmin  <- mk("Tmin",     "Lower knot: Tmin (°C)", 0, chipv("Tmin"))
-p_tmax  <- mk("Tmax",     "Upper knot: Tmax (°C)", 0, chipv("Tmax"))
+# upper knot with its 95 percent bootstrap interval
+p_tmax  <- mk("Tmax",     "Upper knot: Tmax (°C), 95 percent interval", 1, chipv("Tmax"))
+p_tmax$layers[[3]] <- NULL                         # value labels sit at the foot of the bars
+p_tmax  <- p_tmax +
+  geom_errorbar(aes(ymin = Tmax_lo, ymax = Tmax_hi), width = 0.25, linewidth = 0.3, colour = "grey25") +
+  geom_label(aes(y = 0, label = formatC(Tmax, format = "f", digits = 1)), vjust = -0.25, size = 2.3,
+             colour = "grey15", fill = "white", label.size = 0, label.padding = unit(0.1, "lines"))
+# county counts take the fourth panel; the lower knot is fixed, so it has none
+p_ncty  <- mk("n_county", "Counties in cluster", 0)
 p_dd1v  <- mk("DD1_mean", "Degree-day (below Tmin): mean", 0, chipv("DD1"))
 p_dd2v  <- mk("DD2_mean", "Degree-day (Tmin to Tmax): mean", 0, chipv("DD2"))
 p_dd3v  <- mk("DD3_mean", "Degree-day (above Tmax): mean", 0, chipv("DD3"))
@@ -466,7 +469,6 @@ p_dd3s  <- mk("DD3_slope","Degree-day (above Tmax): slope (x10^-3)", 2, chipb("&
 p_yield <- mk("yield",    "Yield (tons/acre)", 1, chipv("&#563;"))
 p_catt  <- mk("cattle",   "Cattle inventory (1,000 head)", 0)
 p_acres <- mk("acres",    "Alfalfa acres in cluster (1,000 acres)", 0)
-p_cv    <- mk("cv",       "Cross-validation error", 2, chipv("CV"))
 p_r2    <- mk("R",        "Within-county fit (R^2)", 2, chipv("R<sup>2</sup>"))
 
 # equation panel occupies the top-left corner (the sequence starts to its right)
@@ -477,7 +479,7 @@ eq_md <- paste0(
   "<span style='font-size:7.5pt;color:#5a5a5a'>DD1 = max(0, D<sub>0</sub> &#8722; D<sub>Tmin</sub>)<br>",
   "DD2 = max(0, D<sub>Tmin</sub> &#8722; D<sub>Tmax</sub>)<br>",
   "DD3 = max(0, D<sub>Tmax</sub>)<br>",
-  "knots (Tmin, Tmax) estimated per agro-climatic cluster</span>")
+  "Tmin fixed at ", Tmin_star, "°C; Tmax estimated per cluster</span>")
 p_eqn <- ggplot(data.frame(x = 0, y = 0.5, label = eq_md)) +
   ggtext::geom_textbox(aes(x, y, label = label),
                        width = unit(0.98, "npc"), height = unit(0.96, "npc"),
@@ -531,16 +533,16 @@ gmap <- gmap + patchwork::inset_element(gkey, left = 0.0, bottom = 0.0,
 # block). Plots are added in the alphabetical order of the design letters, so each
 # letter's cell = the panel in that add-position:
 #   A eqn  | B area | C yield | D cattle | E DD1
-#   F R^2  |   O  (map + key inset)      | G DD2
-#   H CV   |   O                         | I DD3
-#   J b3   | K b2   | L b1    | M Tmax   | N Tmin
+#   F R^2  |   N  (map + key inset)      | G DD2
+#   H n    |   N                         | I DD3
+#   J b3   | K b2   | L b1    | M Tmax (two columns, with intervals)
 design <- "ABCDE
-FOOOG
-HOOOI
-JKLMN"
+FNNNG
+HNNNI
+JKLMM"
 fig <- p_eqn + p_acres + p_yield + p_catt + p_dd1v +
-       p_r2  + p_dd2v  + p_cv    + p_dd3v +
-       p_dd3s + p_dd2s + p_dd1s  + p_tmax + p_tmin +
+       p_r2  + p_dd2v  + p_ncty  + p_dd3v +
+       p_dd3s + p_dd2s + p_dd1s  + p_tmax +
        patchwork::wrap_elements(gmap) +
        plot_layout(design = design)
 save_exhibit("output/exhibits/cluster_knot_outcomes.png", fig, width = 13, height = 8, dpi = 300)
@@ -552,10 +554,9 @@ relation <- as.data.frame(readRDS("output/summary/summary_relation.rds"))
 relation <- relation
 relation <- relation[relation$crop %in% "hay_alfalfa",]
 relation <- relation[relation$climate_base %in% "1991_2020",]
-# boot_summary suffixes: point estimate = Piece_0000, bootstrap SE = Piece_sd
+# boot_summary suffixes: point estimate = Piece_0000, 95 percent percentile interval = Piece_lo, Piece_hi
 relation$Piece   <- relation$Piece_0000
-relation$PieceSE <- relation$Piece_sd
-relation <- relation[relation$period %in% c(105:110),c("crop","period","Temp","Piece","PieceSE")]
+relation <- relation[relation$period %in% c(105:110),c("crop","period","Temp","Piece","Piece_lo","Piece_hi")]
 
 exposure <- as.data.frame(readRDS("output/summary/summary_exposure.rds"))
 exposure <- exposure
@@ -588,14 +589,28 @@ Result$months <- factor(Result$months,
 Result <- Result[!Result$months %in% NA,]
 write.csv(Result,"output/exhibits/figure_data/Nonlinear_Relation.csv")
 
-fig.a <- ggplot(data=Result,aes(x=x, y=Piece,group=period)) +
+# Response curves on a fine temperature grid, so the kink sits at the estimated threshold
+# (Result has whole degrees only). Same draws and intervals as summary_relation.
+.bk <- as.data.frame(readRDS("output/boot_knots.rds"))
+.bk <- .bk[.bk$crop %in% "hay_alfalfa" & .bk$model %in% "national" & .bk$period %in% Result$period, ]
+Curve <- do.call(rbind, lapply(seq(1, 45, 0.1), function(t) {
+  v <- .bk$b_low * pmin(t, .bk$lower) + .bk$b_mid * pmax(pmin(t, .bk$upper) - .bk$lower, 0) +
+    .bk$b_high * pmax(t - .bk$upper, 0)
+  do.call(rbind, lapply(split(seq_along(v), .bk$period), function(i) {
+    b <- .bk$draw[i] %in% "0000"; q <- stats::quantile(v[i][!b], c(0.025, 0.975), names = FALSE)
+    data.frame(period = .bk$period[i][1], x = t, Piece = v[i][b], Piece_lo = q[1], Piece_hi = q[2])
+  }))
+}))
+Curve$months <- Result$months[match(Curve$period, Result$period)]
+
+fig.a <- ggplot(data=Curve,aes(x=x, y=Piece,group=period)) +
   geom_hline(yintercept = 0,size = 0.2,color = "black") +
-  geom_ribbon(data=Result[Result$period %in% preferred_period,], aes(x=x, ymin = (Piece-1.96*PieceSE) ,ymax = (Piece+1.96*PieceSE),
+  geom_ribbon(data=Curve[Curve$period %in% preferred_period,], aes(x=x, ymin = Piece_lo, ymax = Piece_hi,
                                fill="95% confidence interval for **"),color="white") +
-  geom_line(data=Result[Result$period %in% preferred_period,],aes(x=x,y=Piece,color=preferred_lab),size = 0.8,linetype="solid")  +
-  geom_line(data=Result[!Result$period %in% preferred_period,],aes(x=x,y=Piece,color=months),size = 0.8,linetype="aa",alpha=0.5)  +
-  labs(title="",x = "", y = "log-yield (Mt/ha)\n",fill ="",color ="growing season weather\naggregation window", caption = "") +
-  scale_color_manual(values = c(colorRampPalette(c("#FEF389","#003524"))(length(unique(Result[!Result$period %in% preferred_period,"months"]))),"#00583D")) +
+  geom_line(data=Curve[Curve$period %in% preferred_period,],aes(x=x,y=Piece,color=preferred_lab),size = 0.8,linetype="solid")  +
+  geom_line(data=Curve[!Curve$period %in% preferred_period,],aes(x=x,y=Piece,color=months),size = 0.8,linetype="aa",alpha=0.5)  +
+  labs(title="",x = "", y = "log yield (tons/acre)\n",fill ="",color ="growing season weather\naggregation window", caption = "") +
+  scale_color_manual(values = c(colorRampPalette(c("#FEF389","#003524"))(length(unique(Curve[!Curve$period %in% preferred_period,"months"]))),"#00583D")) +
   scale_fill_manual(values = colors) +
   scale_x_continuous(breaks=Xlab$x, labels=Xlab$Temp) +
   scale_y_continuous(breaks=seq(-0.20,0.20,0.005), labels=sprintf(seq(-0.20,0.20,0.005),fmt="%#.3f")) +
@@ -644,8 +659,9 @@ save_exhibit("output/exhibits/Nonlinear_Relation.png", fig, dpi = 600,width = 6.
 # Impacts mean               ####
 rm(list= ls()[!(ls() %in% c(Keep.List))])
 data <- as.data.frame(readRDS("output/summary/summary_impact_yield.rds"))
-data$est <- data$Estimate_0000   # boot_summary point estimate (was bare `Estimate`)
-data$se  <- data$Estimate_sd
+data$est <- data$Estimate_0000   # boot_summary point estimate
+data$lo  <- data$Estimate_lo      # 95 percent bootstrap percentile interval
+data$hi  <- data$Estimate_hi
 data <- data[data$county_code %in% 0,]
 data <- data[data$state_code %in% 0,]
 data <- data[data$region %in% "",]
@@ -663,9 +679,9 @@ data_wind <- data[(data$warming_scenario %in% 1.0 &data$crop %in% "hay_alfalfa" 
 data_wind <- data_wind
 
 data_main$type <- "Impact by warming scenario"
-data_year$type <- "1+°C warming by climate baseline"
-data_wind$type <- "1+°C warming by season window"
-data_crop$type <- "1+°C warming by hay type"
+data_year$type <- "+1°C warming by climate baseline"
+data_wind$type <- "+1°C warming by season window"
+data_crop$type <- "+1°C warming by hay type"
 
 data_main <- data_main[order(data_main$warming_scenario),]
 data_crop <- data_crop[order(data_crop$est),]
@@ -677,10 +693,10 @@ data_wind <- data_wind[order(-data_wind$period),]
 
 data_wind$x_name <- paste0(data_wind$period-100," months")
 data_wind$x_name <- ifelse(data_wind$x_name %in% "13 months","All months",data_wind$x_name)
-data_year$x_name <- data_year$climate_base
+data_year$x_name <- gsub("_", "\u2013", data_year$climate_base)
 data_crop$x_name <- factor(data_crop$crop,levels = c("hay_other","hay_all","hay_alfalfa"),
                            labels = c("Non-alfalfa","Combined","Alfalfa"))
-data_main$x_name <- paste0(format(as.numeric(as.character(data_main$warming_scenario)), nsmall = 1) ,"+°C")
+data_main$x_name <- paste0("+", format(as.numeric(as.character(data_main$warming_scenario)), nsmall = 1), "°C")
 
 data_cropy <- data_crop
 data_windy <- data_wind
@@ -693,8 +709,8 @@ data_yeary$x <- max(data_windy$x) + c(1:nrow(data_yeary)) + 2
 data_mainy$x <- max(data_yeary$x) + c(1:nrow(data_mainy)) + 2
 
 datay <- rbind(data_cropy,data_mainy,data_yeary,data_windy)
-# consensus schema has one national row per cell/scenario, so per-spec keys
-# (p/theta/longlat/DistName/kernel) no longer exist — drop them from the position map.
+# consensus schema has one national row per cell/scenario, so the position map has no
+# per-spec keys.
 datay <- unique(datay[c("crop","period","climate_base","warming_scenario","x_name","x")])
 data <- rbind(data_crop,data_main,data_year,data_wind)
 data <- dplyr::inner_join(data,datay)
@@ -703,13 +719,13 @@ data_text <- doBy::summaryBy(x~type,data=data,FUN=max,keep.names = T,na.rm=T)
 
 Fig04 <- ggplot(data,aes(x=x,y=est,group=1)) +
   geom_hline(yintercept = 0,size = 0.2,color = "#0F374B") +
-  geom_errorbar(aes(ymin = est - se*1.96, ymax = est + se*1.96),color="#00583D") +
+  geom_errorbar(aes(ymin = lo, ymax = hi),color="#00583D") +
   geom_point(color="#00583D") +
   geom_text(data=data_text,aes(x=x+1.5,y=-13,label=type, hjust = 0), size = 2.5, col = "black",
             stat = "identity",check_overlap = TRUE) +
   scale_y_continuous(breaks=seq(-60,0,2.5),labels=format(round(seq(-60,0,2.5),2), nsmall = 2)) +
   scale_x_continuous(breaks=data$x,labels=data$x_name) +
-  labs(title="", x="", y ="\nYield impact (%)",caption = "") +
+  labs(title="", x="", y ="\nYield impact (percent)",caption = "") +
   myTheme +
   theme(axis.text.x = element_text(size=6,color="black"),
         axis.text.y = element_text(size=7,color="black"),
@@ -728,7 +744,7 @@ saveRDS(Fig04, "output/exhibits/figure_data/impacts_mean_ggobj.rds")
 rm(list= ls()[!(ls() %in% c(Keep.List))]);gc()
 
 yield <- as.data.frame(readRDS("output/summary/summary_impact_yield.rds"))
-yield$impact_yield <- yield$Estimate_0000   # boot_summary point estimate (was bare `Estimate`)
+yield$impact_yield <- yield$Estimate_0000   # boot_summary point estimate
 yield$fip<-as.character(paste0(stringr::str_pad(as.numeric(as.character(yield$state_code)), 2, pad = "0"),
                                stringr::str_pad(as.numeric(as.character(yield$county_code)), 3, pad = "0")))
 yield <- yield[!yield$state_code %in% 0,]
@@ -738,9 +754,9 @@ yield <- yield
 yield <- yield[c("state_code","county_code","fip","impact_yield")]
 data <- yield
 
-# Baseline availability LEVEL. 009 no longer emits a warming_scenario==0.0 row in
-# summary_availability (it holds % change for scenarios 0.5-3.0 only), so read the
-# baseline level (avail00) from 003's availability_associations payload instead.
+# Baseline availability LEVEL. summary_availability (009) holds % change for scenarios
+# 0.5-3.0 only, so the baseline level (avail00) comes from 003's
+# availability_associations payload.
 avail <- as.data.frame(readRDS("output/availability_associations.rds")$availability)
 avail$level_avail <- avail$avail00
 avail$fip <- stringr::str_pad(as.character(avail$fip), 5, pad = "0")
@@ -752,7 +768,6 @@ data <- dplyr::inner_join(data,avail,by="fip")
 res <- as.data.frame(readRDS("output/availability_associations.rds")$associations)
 res <- res[!res$fip %in% "00000", c("fip","name","est")]
 res <- res |> tidyr::spread(name, est)
-res <- res
 res <- res[c("fip","avail00","prod00","prod00_LM")]
 names(res) <- c("fip","b_avail00","b_prod00","b_prod00_LM")
 data <- dplyr::inner_join(data,res,by="fip")
@@ -828,9 +843,9 @@ sf_object <- sf_object[!is.na(sf_object$Value), ]
 # neighbouring (spatially-lagged) production: avail00 = prod00 + prod00_LM.
 sf_object$panel <- factor(sf_object$name,
   levels = c("avail00", "prod00", "prod00_LM"),
-  labels = c("(a) Total availability  (own + neighbouring)",
+  labels = c("(a) Total availability (own + neighboring)",
              "(b) Own-county production",
-             "(c) Neighbouring (spatial-lag) production"))
+             "(c) Neighboring (spatial-lag) production"))
 
 Fig06 <- ggplot() +
   geom_sf(data = sf::st_as_sf(States), colour = "black", fill = "grey85",size = 0.2) +
@@ -865,8 +880,7 @@ save_exhibit("output/exhibits/associations.png", Fig06, dpi = 600, width = 9, he
 #-------------------------------
 # Alfalfa Availability       ####
 rm(list= ls()[!(ls() %in% c(Keep.List))])
-# 50-spec consensus of baseline alfalfa availability (avail00) from the boot
-# payload (summary_availability, warming_scenario 0). The all-specs facet is dropped.
+# 50-spec consensus of baseline alfalfa availability (avail00) from 003.
 avail <- as.data.frame(readRDS("output/availability_associations.rds")$availability)
 avail <- avail[!avail$fip %in% c("0","00000"), ]
 avail$est <- avail$avail00                               # 003: baseline availability
@@ -888,7 +902,7 @@ Fig_avail <- ggplot() +
   geom_sf(data = sf_object,aes(fill = Value), colour = NA,size = 0.2) +
   geom_sf(data = sf::st_as_sf(States), colour = "black", fill = NA,size = 0.2) +
   scale_fill_manual(drop=FALSE, values=c(colorRampPalette(c("#FEF389","#003524"))(length(unique(as.character(sf_object$Value))))), na.value="#EEEEEE",
-                    name="1,000 tons") +
+                    name="thousand tons") +
   labs(title= "(a) Alfalfa availability", x = "", y = "",fill ="", fill='',caption = "") +
   guides(fill = guide_legend(ncol=2,override.aes = list(size=1))) +
   ers_theme() +
@@ -923,7 +937,7 @@ corr_cons <- as.data.frame(gw_consensus_scalar(
   value_dt = corr_cat, unit_col = "fip", geometry = Counties,
   value_col = "est", agg_fun = stats::median, queen_smooth = FALSE))
 
-# --- (folded from 101) continuous diverging map + consensus CSV + sign-agreement diagnostic ---
+# --- continuous diverging map + consensus CSV + sign-agreement diagnostic ---
 # Same per-county consensus as Fig_corr below, rendered on a continuous diverging scale
 # (symmetric 98% clip) and written with its spread / sign-agreement columns.
 write.csv(corr_cons, "output/exhibits/figure_data/consensus_avail00_responsiveness.csv",
@@ -950,12 +964,12 @@ message("consensus_avail00: ", nrow(sf_div), " counties; median sign-agreement =
         round(stats::median(corr_cons$sign_agreement, na.rm = TRUE), 3))
 
 #-------------------------------
-# Sign-agreement diagnostic (Figure S3)  ####
+# Sign-agreement diagnostic (Figure S2)  ####
 .sa <- as.data.frame(readRDS("output/availability_associations.rds")$associations)
 .sa <- .sa[!.sa$fip %in% c("0","00000") & .sa$name %in% "avail00" & is.finite(.sa$sign_agreement), ]
 FigSA <- ggplot(.sa, aes(x = 100 * sign_agreement)) +
   geom_histogram(binwidth = 5, boundary = 100, fill = "#00583D", color = "white") +
-  labs(x = "Specifications agreeing in sign with the consensus (%)",
+  labs(x = "Specifications agreeing in sign with the consensus (percent)",
        y = "Number of counties",
        title = "Cross-specification sign agreement of the cattle-inventory responsiveness estimate") +
   ers_theme() + theme_bw() +
@@ -981,7 +995,7 @@ Fig_corr <- ggplot() +
   geom_sf(data = sf_object,aes(fill = Value), colour = NA,size = 0.2) +
   geom_sf(data = sf::st_as_sf(States), colour = "black", fill = NA,size = 0.2) +
   scale_fill_manual(drop=FALSE, values=corr_pal, na.value="#EEEEEE",
-                    name="Percentage") +
+                    name="Elasticity") +
   labs(title= "(b) Responsiveness of cattle inventory to alfalfa availability", x = "", y = "",fill ="", fill='',caption = "") +
   guides(fill = guide_legend(ncol=2,override.aes = list(size=1))) +
   ers_theme() +
@@ -1069,7 +1083,7 @@ outcome_map <- function(outcome_key, title, legend_pos = "right"){
     geom_sf(data = sfo, aes(fill = est), colour = NA, size = 0.2) +
     geom_sf(data = sf::st_as_sf(States), colour = "black", fill = NA, size = 0.1) +
     scale_fill_gradient2(low = "#B83E27", mid = "#F4F4EF", high = "#00583D", midpoint = 0,
-                         limits = c(-lim, lim), oob = scales::squish, name = "% impact",
+                         limits = c(-lim, lim), oob = scales::squish, name = "percent impact",
                          guide = cbar) +
     labs(title = title, x = "", y = "", caption = "") +
     facet_wrap(vars(SimCat), ncol = 2) +                       # six scenarios -> THREE ROWS
@@ -1089,7 +1103,7 @@ save_exhibit("output/exhibits/predicted_county_impacts_cattle.png",
        outcome_map("(c) Cattle inventory", "Cattle inventory", legend_pos = "top"),        dpi = 600, width = 8, height = 10)
 
 # yield: national mean-impacts panel (a, titled) + three-row county map (b); the map's legend
-# sits on TOP, so the map gets the wider share (the colourbar no longer eats the right margin).
+# sits on TOP, so the map gets the wider share.
 mean_panel  <- readRDS("output/exhibits/figure_data/impacts_mean_ggobj.rds") +
   labs(title = "(a) National mean yield impact") +
   theme(plot.title = element_text(size = 11, hjust = 0))
@@ -1103,22 +1117,21 @@ save_exhibit("output/exhibits/predicted_mean_and_county_impacts_yield.png",
 #-------------------------------
 # Predicted impacts          ####
 # National impact by hay type, season window, climate baseline, and warming scenario,
-# faceted by outcome (yield / availability / cattle). The v00 by-kernel and
-# by-distance-metric panels are dropped: 006 now reduces the 50 GW specs to one
+# faceted by outcome (yield / availability / cattle). The 50 GW specs are reduced to one
 # per-county consensus, so there is no per-spec dimension to display.
 rm(list = ls()[!(ls() %in% c(Keep.List))])
 
-.common <- c("crop","period","climate_base","warming_scenario","est","se","outcome")
+.common <- c("crop","period","climate_base","warming_scenario","est","lo","hi","outcome")
 
 yield <- data.table::as.data.table(readRDS("output/summary/summary_impact_yield.rds"))
-yield$est <- yield$Estimate_0000; yield$se <- yield$Estimate_sd   # boot_summary point estimate
+yield$est <- yield$Estimate_0000; yield$lo <- yield$Estimate_lo; yield$hi <- yield$Estimate_hi
 yield <- yield[county_code %in% 0 & state_code %in% 0 & region %in% "", ]
 yield$outcome <- "(a) Alfalfa yield"
 yield <- as.data.frame(yield)[, .common]
 
 # summary_availability / summary_cattle are per-county with no national aggregate row, so
 # build the national series by averaging the per-county impact within each cell/scenario
-# (se = across-county sd). Yield keeps its stored national bootstrap se.
+# (bars = mean +/- 1.96 across-county sd). Yield keeps its bootstrap percentile interval.
 .national <- function(path, val, outcome_label) {
   d <- data.table::as.data.table(readRDS(path))
   d <- d[!fip %in% c("0", "00000")]
@@ -1127,7 +1140,7 @@ yield <- as.data.frame(yield)[, .common]
   d <- d[is.finite(est)]
   keys <- intersect(c("crop","period","climate_base","warming_scenario"), names(d))
   ag <- d[, .(est = mean(est, na.rm = TRUE), se = stats::sd(est, na.rm = TRUE)), by = keys]
-  ag[, outcome := outcome_label]
+  ag[, `:=`(lo = est - 1.96 * se, hi = est + 1.96 * se, outcome = outcome_label)]
   as.data.frame(ag)[, .common]
 }
 avail  <- .national("output/summary/summary_availability.rds", "Estimate_0000", "(b) Alfalfa availability")
@@ -1178,7 +1191,7 @@ data_text$outcome <- "(a) Alfalfa yield"
 
 Fig04 <- ggplot(data,aes(x=x,y=est,group=1)) +
   geom_hline(yintercept = 0,size = 0.2,color = "black") +
-  geom_errorbar(aes(ymin = est - se*1.96, ymax = est + se*1.96),color="#00583D") +
+  geom_errorbar(aes(ymin = lo, ymax = hi),color="#00583D") +
   geom_point(color="#00583D") +
   geom_text(data=data_text,aes(x=x+1.5,y=.ylab,label=type, hjust = 0), size = 2.5, col = "black",
             stat = "identity",check_overlap = TRUE) +

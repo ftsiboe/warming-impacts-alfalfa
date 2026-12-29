@@ -12,49 +12,14 @@ rm(list=ls(all=TRUE));library(future.apply);library(data.table);library(terra)
 
 study_environment <- readRDS("data/study_environment.rds")
 
-# Rerun check
-# Stage 2 (prism_climate2) trims data/prism_climate to the degree-day columns
-# implied by the knots. If the knots have changed since those files were last
-# written (national 004, or the county-level cluster knots from 005,
-# optimal_knots_cluster), the trim is stale and stage 2 must be re-run.
-# This block only REPORTS status - it changes nothing.
-# NOTE: climate dday columns are written zero-padded to two digits
-# (aggregate_weather_variables -> "dday00".."dday45"); the +/-band search can
-# introduce single-digit thresholds, so any column lookup must pad likewise.
-# The check below compares thresholds as INTEGERS, so it is padding-agnostic.
-local({
-  tryCatch({
-    req <- 0L
-    if (file.exists("output/optimal_knots.rds")) {
-      nk <- as.data.frame(readRDS("output/optimal_knots.rds"))
-      req <- c(req, as.integer(nk$Tmin), as.integer(nk$Tmax))
-    }
-    if (file.exists("output/optimal_knots_cluster.rds")) {
-      ck <- as.data.frame(readRDS("output/optimal_knots_cluster.rds"))
-      req <- c(req, as.integer(ck$Tmin), as.integer(ck$Tmax))
-    }
-    req <- sort(unique(req[is.finite(req) & req >= 0]))
+# Stage 1 (prism_climate1): daily PRISM + uniform warming -> degree days by county, one file
+#   per year x state in fastscratch. Slow; needs re-running only if the raw data change.
+# Stage 2 (prism_climate2): bind the states and write one file per season length x year to
+#   data/prism_climate/period<p>/, keeping EVERY degree-day column (0-45), so 007 can use any
+#   knot, including decimals.
+CLIMATE_PERIODS <- 105:110    # season lengths used in the paper (100 + months)
 
-    files <- list.files("data/prism_climate", pattern = "[.]rds$", full.names = TRUE)
-    if (length(req) == 0) {
-      message(">>> 005 rerun check: no knot files found - run 003 (and 004) first.")
-    } else if (length(files) == 0) {
-      message(">>> RERUN 006: data/prism_climate is empty - run stage 1 (prism_climate1) then stage 2 (prism_climate2).")
-    } else {
-      have <- names(readRDS(files[1]))
-      have_thr <- suppressWarnings(as.integer(gsub("dday", "", grep("^dday[0-9]+$", have, value = TRUE))))
-      missing <- setdiff(req, have_thr)
-      if (length(missing) > 0) {
-        message(">>> RERUN 006 stage 2 (prism_climate2): data/prism_climate is missing dday thresholds: ",
-                paste0("dday", missing, collapse = ", "),
-                "  (knots changed since it was last written).")
-      } else {
-        message("005 rerun check: data/prism_climate already carries every knot threshold (",
-                paste0("dday", req, collapse = ", "), ") - no rerun needed.")
-      }
-    }
-  }, error = function(e) message("005 rerun check skipped: ", conditionMessage(e)))
-})
+if(!Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate2") {   # stage 2 needs none of this
 
 sysname <- tolower(as.character(Sys.info()[["sysname"]]))
 
@@ -77,6 +42,8 @@ Counties$county_fips <-as.character(paste0(stringr::str_pad(as.numeric(as.charac
 Counties$state_code <- as.numeric(as.character(Counties$STATEFP))
 
 gridNumber_prism  = get_raster_grid(source = "prism",  force = FALSE)$prismRaster
+
+}
 
 function(){
 
@@ -103,7 +70,7 @@ function(){
         return(ARRAY)
       }),fill = T)
 
-  ARRAY <- ARRAY[ARRAY$done %in% F,] # 1136/2911
+  ARRAY <- ARRAY[ARRAY$done %in% F,]
   ARRAY <- ARRAY[order(-ARRAY$year),]
   # ARRAY <- ARRAY[state_ab %in% "KS"]
   saveRDS(ARRAY,file="output/climate_ARRAY.rds")
@@ -249,48 +216,23 @@ if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate1") {
 
 if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate2") {
 
-  optimal_knots <- readRDS("output/optimal_knots.rds")
-  # Retain every dday threshold implied by the national knots (004) AND the
-  # county-level cluster knots (005, optimal_knots_cluster), so 007 can build
-  # county-specific DD. Cluster knots search national +/- knot_band, so this is
-  # the union over the band.
-  knot_thr <- unique(c(optimal_knots$Tmin, optimal_knots$Tmax))
-  if (file.exists("output/optimal_knots_cluster.rds")) {
-    clk <- as.data.frame(readRDS("output/optimal_knots_cluster.rds"))
-    knot_thr <- unique(c(knot_thr, clk$Tmin, clk$Tmax))
-  }
-  knot_thr <- sort(knot_thr[is.finite(knot_thr) & knot_thr >= 0])
-
-  dir.create(file.path("data/prism_climate"))
+  dd_cols <- sprintf("dday%02d", 0:45)
+  for(p in CLIMATE_PERIODS) dir.create(paste0("data/prism_climate/period",p), showWarnings = FALSE, recursive = TRUE)
 
   lapply(
     list.files(study_environment$wd$prism_climate),
     function(year){
-      tryCatch({
-
-        df <- data.table::rbindlist(
-          lapply(
-            list.files(file.path(study_environment$wd$prism_climate,year),recursive = T,full.names = T),
-            function(file){
-              tryCatch({
-                # file <- list.files(study_environment$wd$prism_climate,recursive = T,full.names = T)[1]
-                return(readRDS(file))
-              }, error=function(e){NULL})
-            }), fill = TRUE)
-
-        df[,warming_scenario := as.numeric(as.character(warming_scenario))]
-
-        df <- df[
-          ,c("commodity_year","state_code", "county_fips", "period","warming_scenario","dday00",
-             paste0("dday", stringr::str_pad(knot_thr, 2, pad = "0"))),
-          with = FALSE
-        ]
-
-        saveRDS(df,file=file.path("data/prism_climate",paste0("prism_climate_",year,".rds")))
-
-        invisible()
-
-      }, error=function(e){NULL})
+      # year <- 1980
+      df <- data.table::rbindlist(
+        lapply(list.files(file.path(study_environment$wd$prism_climate,year),full.names = T),readRDS), fill = TRUE)
+      df <- df[period %in% CLIMATE_PERIODS & !is.na(county_fips),]
+      df[,warming_scenario := as.numeric(as.character(warming_scenario))]
+      # 1980 seasons that run past December come as two part-season rows (PRISM source label change): add them up
+      df <- df[, lapply(.SD, sum), by = c("commodity_year","state_code","county_fips","period","warming_scenario"), .SDcols = dd_cols]
+      for(p in CLIMATE_PERIODS){
+        saveRDS(df[period %in% p,],file=file.path("data/prism_climate",paste0("period",p),paste0("prism_climate_",year,".rds")))
+      }
+      print(year)
     })
 
 }

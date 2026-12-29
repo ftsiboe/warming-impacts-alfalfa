@@ -2,9 +2,8 @@
 #'
 #' The analysis estimates the piecewise degree-day model across several growing-season
 #' weather-accumulation windows. Rather than hard-coding which window is "preferred",
-#' this function derives it from the estimated results: among the candidate windows that
-#' produced valid degree-day knots (i.e. a correctly signed threshold pair survived the
-#' selection in `003_..._knots.R` and therefore appears in `optimal_knots.rds`), it
+#' this function derives it from the estimated results: among the candidate windows with
+#' estimated knots (rows of `optimal_knots.rds`, written by `004_..._knots.R`), it
 #' returns the window with the highest in-sample R-squared.
 #'
 #' @param r2_period Integer vector of period codes for which an R-squared is available.

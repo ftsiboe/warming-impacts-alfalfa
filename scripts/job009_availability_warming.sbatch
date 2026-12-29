@@ -13,8 +13,8 @@
 # computed OUTSIDE the bootstrap. Per analysis cell, the neighbourhood lag is
 # applied ONCE per distance metric to EVERY boot x scenario production vector at
 # the same time (estimate_gwlag_kernels reuses one distance matrix across the 5
-# kernels and lags all columns in a single BLAS pass), so the GW work collapses
-# from 50 specs x 101 boots to 10 distance builds per cell. Memory is dominated
+# kernels and lags all columns in a single BLAS pass), so the GW work is
+# 10 distance builds per cell. Memory is dominated
 # by the obs x obs weight matrix plus the wide value matrix; raise --mem if the
 # county set or boot count grows.
 

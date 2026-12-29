@@ -14,14 +14,14 @@ create_release_archive(
 if (requireNamespace("gh", quietly = TRUE)) try(gh::gh_whoami(), silent = TRUE)
 
 # piggyback::pb_release_create(
-#   repo = "ftsiboe/WarmingImpactsAlfalfa",
+#   repo = "ftsiboe/warming-impacts-alfalfa",
 #   tag  = "data",
 #   name = "Project Data",
 #   body = "This release contains the cleaned and processed datasets used in the project."
 # )
 #
 # piggyback::pb_release_create(
-#   repo = "ftsiboe/WarmingImpactsAlfalfa",
+#   repo = "ftsiboe/warming-impacts-alfalfa",
 #   tag  = "outputs",
 #   name = "Project Outputs",
 #   body = "This release contains the outputs from project."
@@ -32,14 +32,14 @@ if (requireNamespace("gh", quietly = TRUE)) try(gh::gh_whoami(), silent = TRUE)
 asset_list <- list.files("data", full.names = TRUE, recursive = TRUE)
 piggyback::pb_upload(
   asset_list,
-  repo  = "ftsiboe/WarmingImpactsAlfalfa",
+  repo  = "ftsiboe/warming-impacts-alfalfa",
   tag   = "data",
   overwrite = TRUE
 )
 
 piggyback::pb_upload(
   "output/releases/ouputs.zip",
-  repo  = "ftsiboe/WarmingImpactsAlfalfa",
+  repo  = "ftsiboe/warming-impacts-alfalfa",
   tag   = "outputs",
   overwrite = TRUE
 )

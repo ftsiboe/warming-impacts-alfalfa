@@ -25,15 +25,15 @@
 #     Sys.setenv(AW_PARALLEL = "1", AW_WORKERS = "6")
 # It uses future.apply (multicore fork on Linux/Mac, multisession on Windows) and
 # pins BLAS + data.table to one thread per worker so the workers don't oversubscribe
-# the cores that gwkit's BLAS lag already uses. Checkpointing is unchanged: each
+# the cores that gwkit's BLAS lag already uses. Each
 # worker skips finished cells and writes its own cell atomically, so resume and
 # parallelism compose. `imp` is sliced to one small file per cell up front, and each
 # worker reads only its own slice from disk - so the big table is never exported as a
-# per-worker global (that is what tripped future.globals.maxSize) and RAM stays bounded
+# per-worker global (which would exceed future.globals.maxSize) and RAM stays bounded
 # to one cell per worker on both fork and multisession.
 #
 # Inputs : 003 availability_associations.rds (baseline avail00 + associations)
-#          007 consensus_cluster_*.rds       (per-boot impact_yield)
+#          007 estimations/estm_*.rds        (per-boot impact_yield)
 #          data/spatial_representation.rds   (fixed prod00 = area x yield, cattle)
 # Outputs: output/availability_warming.rds          (boot x cell x county x scenario)
 #          output/summary/summary_availability.rds
@@ -67,6 +67,11 @@ kernels_all <- c("gaussian","exponential","bisquare","boxcar","tricube")
 
 # checkpoint locations (created up front so both the imp cache and the cell loop can use them)
 CKPT_ROOT <- "output/checkpoints"
+bfiles    <- list.files(file.path(dirname(study_environment$wd$boots),"estimations"), full.names = TRUE)   # from 007
+# results from an earlier 007 run: start over
+if(length(bfiles) > 0 && file.exists(file.path(CKPT_ROOT, "imp.rds")) && file.mtime(file.path(CKPT_ROOT, "imp.rds")) < max(file.mtime(bfiles))){
+  unlink(CKPT_ROOT, recursive = TRUE)
+}
 CKPT_DIR  <- file.path(CKPT_ROOT, "availability_warming")   # per-cell OUTPUT checkpoints
 IMP_DIR   <- file.path(CKPT_ROOT, "imp_by_cell")            # per-cell INPUT slices
 dir.create(CKPT_DIR, showWarnings = FALSE, recursive = TRUE)
@@ -106,9 +111,7 @@ if (file.exists(imp_cache)) {
   imp <- readRDS(imp_cache)
   message("Loaded cached imp (", nrow(imp), " rows) from ", imp_cache)
 } else {
-  bfiles <- list.files(study_environment$wd$boots, recursive = TRUE, full.names = TRUE,
-                       pattern = "^consensus_cluster_.*\\.rds$")
-  if (length(bfiles) == 0) stop("No 007 boot files found under ", study_environment$wd$boots)
+  if (length(bfiles) == 0) stop("No 007 estimation files found")
   imp <- data.table::rbindlist(lapply(bfiles, function(f)
     tryCatch(data.table::as.data.table(readRDS(f)$impact_yield), error = function(e) NULL)), fill = TRUE)
   imp <- imp[!fip %in% c("0","00000")]                       # county rows only
@@ -157,6 +160,13 @@ compute_cell <- function(cl){
     z <- w[[v]]; z[!is.finite(z)] <- 0
     data.table::set(w, j = v, value = w$prod00 * (1 + z / 100))
   }
+  # Zero-warming reference: UNSHOCKED production lagged in the same pass, and the column the
+  # bandwidth is chosen on. Every scenario is then compared with a baseline built with the same
+  # weights. Choosing the bandwidth on a shocked column would add an offset to every
+  # availability change.
+  REF <- "p_ref_00"
+  data.table::set(w, j = REF, value = as.numeric(w$prod00))
+  vc <- c(REF, vc)
 
   # one call per distance metric: distance built once, reused across the 5 kernels,
   # and all (boot x scenario) columns lagged in a single BLAS pass
@@ -165,7 +175,7 @@ compute_cell <- function(cl){
       data = as.data.frame(w), unit = "fip", value_cols = vc,
       coords = c("longitude","latitude"), predict = centroids_all,
       distance_metric = dm, kernel = kernels_all, adaptive = FALSE,
-      bw = NULL, bandwidth = "per_kernel", bw_response = vc[1],
+      bw = NULL, bandwidth = "per_kernel", bw_response = REF,
       include_self = FALSE)), error = function(e) NULL)
   }), fill = TRUE)
   if (nrow(lagk) == 0) return(NULL)
@@ -178,7 +188,7 @@ compute_cell <- function(cl){
                             variable.name = "colnm", value.name = "prod")
   prodl[, colnm := as.character(colnm)]
   # LEFT join onto the targets: extrapolation (non-production) counties get their
-  # availability from the neighbour lag alone (own production = 0), matching 007.
+  # availability from the neighbour lag alone (own production = 0).
   a <- merge(lagl, prodl, by = c("fip","colnm"), all.x = TRUE)
   a[!is.finite(prod), prod := 0]
   a[, avail := prod + lag]
@@ -187,6 +197,10 @@ compute_cell <- function(cl){
              avail_specmean = mean(avail, na.rm = TRUE),
              prodlag        = stats::median(lag, na.rm = TRUE),
              prod           = prod[1]), by = .(fip, colnm)]
+
+  # split off the zero-warming reference and carry it on every row
+  ref <- a[colnm %in% REF, .(fip, avail_ref = avail, prodlag_ref = prodlag)]
+  a   <- merge(a[!colnm %in% REF], ref, by = "fip")
 
   # unpack boot / scenario out of the column name
   a[, boot := sub("^p_(.*)_[0-9]+$", "\\1", colnm)]
@@ -251,7 +265,11 @@ if (nrow(avail_long) == 0) stop("No warming availability produced.")
 
 data.table::setDT(avail_long)
 avail_long <- merge(avail_long, base_avail[, .(fip, avail00)], by = "fip", all.x = TRUE)
-avail_long[, pct := ((avail / avail00) - 1) * 100]         # % change vs baseline availability
+avail_long[, pct := ((avail / avail_ref) - 1) * 100]       # % change vs the zero-warming reference
+# the reference should reproduce 003's baseline availability (same data, same bandwidth rule)
+.gap <- avail_long[is.finite(avail00) & avail00 > 0, max(abs(avail_ref / avail00 - 1), na.rm = TRUE)]
+message("009: largest gap between the zero-warming reference and 003 baseline: ", signif(100 * .gap, 3), "%")
+if (.gap > 0.01) warning("009: zero-warming reference differs from the 003 baseline by more than 1%; check bandwidths.")
 saveRDS(as.data.frame(avail_long), "output/availability_warming.rds")
 
 #-----------------------------------------------
@@ -264,8 +282,10 @@ boot_summary <- function(dt, value, keys, out_prefix = value){
   bb <- dt[!boot %in% "0000"][
     , setNames(list(mean(get(value), na.rm = TRUE),
                     stats::sd(get(value), na.rm = TRUE),
-                    sum(.obs, na.rm = TRUE)),
-               paste0(out_prefix, c("_mean","_sd","_n"))), by = keys]
+                    sum(.obs, na.rm = TRUE),
+                    stats::quantile(get(value), 0.025, na.rm = TRUE, names = FALSE),
+                    stats::quantile(get(value), 0.975, na.rm = TRUE, names = FALSE)),
+               paste0(out_prefix, c("_mean","_sd","_n","_lo","_hi"))), by = keys]
   merge(p0, bb, by = keys, all = TRUE)
 }
 
@@ -282,7 +302,7 @@ cat_in <- merge(cat_in, base_avail[, .(fip, prod00_base, prod00_LM)], by = "fip"
 cat_in[, `:=`(
   cattleA = pct * b_avail00,                                              # total availability
   cattleB = ((prod    / prod00_base) - 1) * 100 * b_prod00,               # own production
-  cattleC = ((prodlag / prod00_LM)   - 1) * 100 * b_prod00_LM)]           # neighbour production
+  cattleC = ((prodlag / prodlag_ref) - 1) * 100 * b_prod00_LM)]           # neighbour production
 summary_cattle <- Reduce(function(a,b) merge(a, b, by = c(CELL_KEYS,"fip","warming_scenario"), all = TRUE),
   list(boot_summary(cat_in, "cattleA", c(CELL_KEYS,"fip","warming_scenario")),
        boot_summary(cat_in, "cattleB", c(CELL_KEYS,"fip","warming_scenario")),

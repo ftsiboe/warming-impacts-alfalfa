@@ -26,7 +26,7 @@ knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
 # ../output/exhibits/ by scripts/100_WarmingImpactsAlfalfa_exhibits.R.
 objs <- jsonlite::fromJSON("article_objects.json")
 ARTICLE_BLIND <- isTRUE(as.logical(Sys.getenv("ARTICLE_BLIND", "FALSE")))
-# Journal-style tables (three horizontal rules, no vertical lines): ft_tab() in place of kable()
+# Journal-style tables (three horizontal rules, no vertical lines): ft_tab()
 source("../scripts/table_style.R")
 ```
 
@@ -34,11 +34,11 @@ source("../scripts/table_style.R")
 # BLINDED: scripts/302 sets ARTICLE_BLIND=TRUE for the double-blind render (BLIND_PDF in
 # run_article.R), which drops this author block and the Acknowledgment; nothing else changes.
 if (!ARTICLE_BLIND)
-  cat("Francis Tsiboe\\*, Program Leader, Agricultural Risk Policy Center, North Dakota State University\\\n",
+  cat("Francis Tsiboe, Program Leader, Agricultural Risk Policy Center, North Dakota State University\\\n",
       "Hannah Shear, Assistant Professor, Department of Agricultural Economics, Oklahoma State University\\\n",
-      "Walker Davis, Graduate Student, Department of Agricultural Economics, Oklahoma State University\\\n",
+      "Walker Davis\\*, PhD Student and Graduate Research Associate, Department of Agricultural Economics, Oklahoma State University\\\n",
       "Jesse Tack, Professor, Department of Agricultural Economics, Kansas State University",
-      "\n\n\\* Corresponding author: ftsiboe@hotmail.com\n", sep = "")
+      "\n\n\\* Corresponding author: walker.davis@okstate.edu\n", sep = "")
 ```
 
 ```{r acknowledgment, child = "sections/00a_acknowledgment.Rmd", eval = !ARTICLE_BLIND}

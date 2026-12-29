@@ -1,11 +1,11 @@
 #----------------------------------------
 # Manuscript table style              ####
-# Journal-style tables for the Word manuscript, adapted from ob3-risk-reduction-efficiency
-# (scripts/table_style.R): flextable, Times New Roman, bold header, left label column,
-# right-aligned values, and the three horizontal rules journals use (heavier rule above
-# the header, light rule under it, heavier rule under the last row; no vertical lines).
+# Journal-style tables for the Word manuscript: flextable, Times New Roman, bold header,
+# left label column, right-aligned values, and the three horizontal rules journals use
+# (heavier rule above the header, light rule under it, heavier rule under the last row; no
+# vertical lines).
 # Sourced by the setup chunk of narrative/article_warming_effects_alfalfa.Rmd and used
-# in sections/98_tables_and_figures.Rmd in place of knitr::kable().
+# in sections/98_tables_and_figures.Rmd.
 library(flextable)
 set_flextable_defaults(font.family = "Times New Roman")
 

@@ -3,12 +3,11 @@
 # 010_WarmingImpactsAlfalfa_cattle_exposure.R
 #
 # Where U.S. cattle sit relative to the warming-induced alfalfa yield losses
-# (manuscript Section 4.4 and Figure 6). Reproduces the analysis first done by
-# Walker Davis outside the pipeline (Alfalfa_fig_abcd.png, Dec 2026) so that the
-# numbers flow through 301_article_objects.R instead of being typed into the prose.
+# (manuscript Section 4.4 and Figure 6). The numbers reach the prose through
+# 301_article_objects.R.
 #
 # For the preferred cell (hay_alfalfa x preferred window x 1991_2020 baseline):
-#   Figure 6 (hybrid design chosen Dec 2026):
+#   Figure 6:
 #   (a) national yield change weighted by alfalfa acres (the 007 national row, = Figure 4)
 #       versus weighted by county cattle inventory, both with 95% bootstrap bands
 #   (b) share of U.S. cattle vs share of alfalfa acres in counties losing >= 5%
@@ -53,7 +52,7 @@ PREFERRED_PERIOD <- select_preferred_period(r2tab$period, r2tab$Estimate,
                                             valid_periods, WINDOW_PERIODS)
 message("010: preferred cell = ", PREFERRED_CROP, " / ", PREFERRED_PERIOD, " / ", PREFERRED_BASE)
 
-# Yield-change bins used in panels (a) and (b). "Loss of at least 5%" = impact <= -5.
+# Yield-change bins for the cattle shares by loss bin. "Loss of at least 5%" = impact <= -5.
 BIN_LEVELS <- c("Gain", "Loss of 0 to 2.5%", "Loss of 2.5 to 5%",
                 "Loss of 5 to 10%", "Loss of more than 10%")
 BIN_COLS   <- c("#86AF9E", "#EBD8D1", "#DDACA0", "#CB7262", "#B83E27")
@@ -75,7 +74,7 @@ iy[is.na(region), region := ""]
 # acreage-weighted national row from 007 (the Figure 4 numbers)
 nat_acre <- iy[county_code == 0 & state_code == 0 & region == "" & is.finite(Estimate_0000),
                .(scenario = warming_scenario, acre_w = Estimate_0000,
-                 acre_w_sd = Estimate_sd)]
+                 acre_w_sd = Estimate_sd, acre_lo = Estimate_lo, acre_hi = Estimate_hi)]
 nat_acre <- unique(nat_acre, by = "scenario")
 
 sp <- as.data.table(readRDS("data/spatial_representation.rds"))
@@ -103,12 +102,12 @@ state_shares <- cty[scenario == 1.0, .(cattle = sum(cattle), acres = sum(area, n
 state_shares[, `:=`(cattle_share = 100 * cattle / sum(cattle), acre_share = 100 * acres / sum(acres))]
 
 #-----------------------------------------------
-# (c) acreage- vs cattle-weighted national   ####
+# (a) acreage- vs cattle-weighted national   ####
 weighted <- cty[, .(cattle_w = stats::weighted.mean(impact, cattle)), by = scenario]
 weighted <- merge(nat_acre, weighted, by = "scenario")
 
 # bootstrap spread of the cattle-weighted mean (per-boot county impacts from 009)
-slice_file <- file.path(OUTPUT, "checkpoints", "imp_by_cell",
+slice_file <- file.path("output/checkpoints", "imp_by_cell",
                         paste0(gsub("[^A-Za-z0-9_.-]", "-",
                                     paste(PREFERRED_CROP, PREFERRED_PERIOD, PREFERRED_BASE, sep = "__")),
                                ".rds"))
@@ -179,7 +178,7 @@ coverage$cattle_share_nonest <- round(100 * cty[scenario == 1.0 & in_est == FALS
                                         cty[scenario == 1.0, sum(cattle)], 1)
 
 #-----------------------------------------------
-# (b) cattle share by yield-change bin        ####
+# Cattle share by yield-change bin            ####
 cty[, bin := yield_bin(impact)]
 bins <- cty[, .(cattle = sum(cattle)), by = .(scenario, bin)]
 bins[, share := 100 * cattle / sum(cattle), by = scenario]
@@ -222,7 +221,7 @@ top_counties <- list(n = TOP_N, n_loss5 = sum(top$impact <= -5),
                      fips = top$fip, impact = round(top$impact, 2))
 
 #-----------------------------------------------
-# (d) quartiles of alfalfa produced per head  ####
+# Quartiles of alfalfa produced per head      ####
 # production (1,000 tons) / cattle (1,000 head) = tons per head; equal-count
 # quartiles over the counties in the +1 C sample, held fixed across scenarios.
 ph <- cty[scenario == 1.0, .(fip, cattle, per_head = production / cattle)]
@@ -307,13 +306,14 @@ myTheme <- theme_classic(base_size = 8.5, base_family = "sans") +
 
 # --- (a)
 wa <- copy(weighted)
-wa[, `:=`(acre_lo = acre_w - 1.96 * acre_w_sd, acre_hi = acre_w + 1.96 * acre_w_sd)]
-has_cband <- all(c("cattle_w_lo", "cattle_w_hi") %in% names(wa))
+# both bands: 2.5th-97.5th percentiles of the bootstrap draws, as in Figure 4 and Methods
+has_cband <- "cattle_w_lo" %in% names(wa)
+if (has_cband) wa[, `:=`(cattle_lo = cattle_w_lo, cattle_hi = cattle_w_hi)]
 lab_a <- wa[scenario %in% c(1.0, 3.0)]
 pa <- ggplot(wa, aes(x = scenario)) +
   geom_hline(yintercept = 0, colour = "grey60", linewidth = 0.3) +
   geom_ribbon(aes(ymin = acre_lo, ymax = acre_hi), fill = GREEN, alpha = 0.12) +
-  { if (has_cband) geom_ribbon(aes(ymin = cattle_w_lo, ymax = cattle_w_hi), fill = RED, alpha = 0.12) } +
+  { if (has_cband) geom_ribbon(aes(ymin = cattle_lo, ymax = cattle_hi), fill = RED, alpha = 0.12) } +
   geom_line(aes(y = acre_w), colour = GREEN, linewidth = 0.8) +
   geom_point(aes(y = acre_w), colour = GREEN, size = 1.6) +
   geom_line(aes(y = cattle_w), colour = RED, linewidth = 0.8) +
@@ -329,7 +329,7 @@ pa <- ggplot(wa, aes(x = scenario)) +
   scale_x_continuous(breaks = SCENARIOS, labels = scen_lab(SCENARIOS), expand = expansion(add = c(0.25, 0.3))) +
   scale_y_continuous(expand = expansion(add = c(0.5, 1.5))) +
   labs(title = "(a) National yield change", x = "Uniform warming (°C)",
-       y = "National alfalfa yield change (%)") +
+       y = "National alfalfa yield change (percent)") +
   myTheme
 
 # --- (b)
@@ -338,17 +338,17 @@ tb <- melt(thresholds[, .(scenario, cattle = share_loss5, acres = acre_share_los
 lab_b <- tb[scenario %in% c(1.0, 3.0)]
 pb <- ggplot(tb, aes(x = scenario, y = value, colour = variable)) +
   geom_line(linewidth = 0.8) + geom_point(size = 1.6) +
-  geom_text(data = lab_b[variable == "cattle"], aes(label = paste0(round(value), "%")), size = 2.7,
+  geom_text(data = lab_b[variable == "cattle"], aes(label = round(value)), size = 2.7,
             fontface = "bold", hjust = 1, nudge_x = -0.1, nudge_y = 4) +
-  geom_text(data = lab_b[variable == "acres"], aes(label = paste0(round(value), "%")), size = 2.7,
+  geom_text(data = lab_b[variable == "acres"], aes(label = round(value)), size = 2.7,
             fontface = "bold", hjust = 0, nudge_x = 0.08, nudge_y = -6) +
   annotate("text", x = 1.45, y = 75, label = "of U.S. cattle", colour = RED, size = 2.7, hjust = 1) +
   annotate("text", x = 2.0, y = 6, label = "of alfalfa acres", colour = GREEN, size = 2.7, hjust = 0) +
   scale_colour_manual(values = c(cattle = RED, acres = GREEN)) +
   scale_x_continuous(breaks = SCENARIOS, labels = scen_lab(SCENARIOS), expand = expansion(add = c(0.2, 0.4))) +
   scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, 25), expand = expansion(add = c(0, 2))) +
-  labs(title = "(b) Exposure to losses of 5% or more", x = "Uniform warming (°C)",
-       y = "Share in counties losing ≥5% (%)") +
+  labs(title = "(b) Exposure to losses of 5 percent or more", x = "Uniform warming (°C)",
+       y = "Share in counties losing ≥5 percent (percent)") +
   myTheme
 
 # --- (c) map + legend
@@ -373,11 +373,11 @@ pleg <- ggplot(lg, aes(x = xc, y = yc)) +
             size = 2.7, fontface = "bold", colour = c(GREEN, "#584B43", RED)) +
   annotate("text", x = 0.35, y = -0.45, label = "All", size = 2.5, colour = GREY, hjust = 1) +
   scale_fill_manual(values = BIV_PAL, guide = "none") + scale_colour_identity() +
-  scale_x_continuous(breaks = 1:3, labels = c("Gain", "0–5%\nloss", "≥5%\nloss"),
+  scale_x_continuous(breaks = 1:3, labels = c("Gain\n", "Loss\n0–5", "Loss\n≥5"),
                      expand = c(0, 0)) +
   scale_y_continuous(breaks = 1:3, labels = dens_lab, expand = c(0, 0)) +
   coord_equal(clip = "off", ylim = c(0.5, 3.5)) +
-  labs(x = NULL, y = "Cattle per sq. mile", title = "Numbers in cells:\n% of U.S. cattle") +
+  labs(x = NULL, y = "Cattle per sq. mile", title = "Numbers in cells:\npercent of U.S. cattle") +
   theme_minimal(base_size = 7) +
   theme(panel.grid = element_blank(), axis.text = element_text(colour = GREY, size = 6.3),
         plot.title = element_text(size = 6.3, colour = GREY, hjust = 0),

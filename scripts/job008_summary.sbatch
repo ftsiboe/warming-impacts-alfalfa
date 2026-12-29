@@ -9,9 +9,8 @@
 #SBATCH --mail-type=ALL
 #SBATCH --output=/dev/null
 
-# Single sequential job: the rewritten summary reads all per-cell consensus
-# files and writes the summary_*.rds outputs. No SLURM array (it no longer
-# partitions by GW spec).
+# Single sequential job: reads the per-case estimation files from 007 and writes
+# the summary_*.rds outputs. No SLURM array.
 
 module purge
 module load RStudio-Server/2023.09.1+494-foss-2023a-Java-11-R-4.3.2

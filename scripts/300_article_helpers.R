@@ -4,7 +4,7 @@
 # directory = the repository ROOT (paths below are repo-root relative).
 #
 # Figures/exhibit CSVs are NOT built here: they are produced by the analysis pipeline
-# (scripts 000-006 + 100_WarmingImpactsAlfalfa_exhibits.R) into output/exhibits/ and
+# (scripts 000-010 + 100_WarmingImpactsAlfalfa_exhibits.R) into output/exhibits/ and
 # output/summary/. This article layer only consumes those outputs, computes the inline
 # numbers (301_article_objects.R), and renders the document (302_render_article.R).
 
@@ -25,7 +25,7 @@ OBJECTS_JSON <- file.path(NARRATIVE, "article_objects.json")
 #   value below, matching the identical selection in 100_..._exhibits.R. The default here is
 #   used only for standalone sourcing of this file.
 PREFERRED_CROP   <- "hay_alfalfa"
-PREFERRED_PERIOD <- 107L
+PREFERRED_PERIOD <- 106L
 PREFERRED_BASE   <- "1991_2020"
 
 # Warming scenarios (deg C) and their JSON key suffixes.
@@ -40,20 +40,20 @@ WINDOW_MONTHS  <- c(5L,   6L,   7L,   8L,   9L,   10L)
 BASELINE_KEYS <- c("1991_2020", "1981_2010", "1971_2000", "1961_1990")
 
 # Piecewise degree-day segment keys, in order. The human-readable labels are built in
-# 301 from the estimated thresholds (objs$knots) so they can never diverge from the
-# endogenous cut points in optimal_knots.rds.
+# 301 from the thresholds (objs$knots) so they can never diverge from the
+# cut points in optimal_knots.rds.
 DD_SEGMENTS <- c("DD1", "DD2", "DD3")
 
 ## --- Formatting helpers ----------------------------------------------------
 # Values in the summary objects are already expressed in percent (e.g. -6.72), so the
 # percent formatters do NOT multiply by 100.
 fmt_num     <- function(x, d = 2) formatC(x, format = "f", digits = d, big.mark = ",")
-fmt_pct     <- function(x, d = 1) paste0(formatC(x, format = "f", digits = d), "%")
-fmt_abs_pct <- function(x, d = 1) paste0(formatC(abs(x), format = "f", digits = d), "%")
+fmt_pct     <- function(x, d = 1) paste0(ifelse(x < 0, "\u2212", ""), formatC(abs(x), format = "f", digits = d), " percent")
+fmt_abs_pct <- function(x, d = 1) paste0(formatC(abs(x), format = "f", digits = d), " percent")
 fmt_signed  <- function(x, d = 1) paste0(ifelse(x >= 0, "+", "−"),
-                                         formatC(abs(x), format = "f", digits = d), "%")
-# Temperature threshold formatter (thresholds are whole degrees Celsius).
-fmt_degC    <- function(x, d = 0) paste0(formatC(x, format = "f", digits = d), "°C")
+                                         formatC(abs(x), format = "f", digits = d), " percent")
+# Temperature threshold formatter: 22.5°C, 10°C
+fmt_degC    <- function(x) paste0(round(x, 1), "°C")
 # Scientific-notation formatter on a fixed 10^p scale (default 10^-3) for the small
 # degree-day coefficients, so tiny values are legible (e.g. 0.0000 -> 0.025 x 10^-3).
 # Returns an inline-math snippet, e.g. "$0.326 \\times 10^{-3}$".

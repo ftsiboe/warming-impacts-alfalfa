@@ -10,8 +10,8 @@
 # out-of-sample coverage).
 #
 # Downstream (Stage 1, below): pool each cluster's counties and estimate one
-# (Tmin, Tmax, DD1, DD2, DD3) per cluster; attach to member counties; smooth the
-# SLOPES (knots stay at the cluster level so 006 only needs a small threshold set).
+# (Tmax, DD1, DD2, DD3) per cluster by constrained NLS, with Tmin fixed; attach to
+# member counties.
 #
 # Output: output/knot_clusters.rds - county_fips -> cluster + features, plus the
 #         standardized centers and scaling (to assign any county later).
@@ -35,9 +35,8 @@ min_cluster <- 25L         # identification floor: min counties per cluster
 n_start     <- 50L         # k-means restarts
 eps         <- 1e-6        # log offset for skewed production features
 use_production <- TRUE     # include area/production/cattle descriptors as features
-heat_thresh <- 29L         # upper-knot region: a cluster should contain counties whose
-                           # climatology reaches ~this dday threshold to identify Tmax
-                           # downstream (diagnostic only here)
+heat_thresh <- 29L         # hot-end diagnostic only (share of clusters with counties that
+                           # reach this temperature); does not affect clusters or knots
 
 heat_col <- paste0("dday", stringr::str_pad(heat_thresh, 2, pad = "0"))
 
@@ -184,116 +183,19 @@ print(profile)
 
 #-----------------------------------------------
 # Per-cluster knot + coefficient estimation  ####
-# Incorporate the national anchor + preferred window with the cluster map:
-#   * national anchor (004) CENTERS the (Tmin,Tmax) search band (+/- knot_band);
-#   * main_period is the data-driven accumulation window for the panel;
-#   * each cluster is the POOLING unit - we run the 004 model (county FE + ppt +
-#     state trends, 5-fold CV) over the band, pick the lowest-CV valid pair, and
-#     keep its DD1-DD3 slopes. Knots/coefs attach to every county in the cluster.
-# Pooling (not per-county GW) means we can afford the state trends here.
-library(plm)
+# Same constrained NLS as the national model (004), one model per cluster, main season length.
+knots <- readRDS("output/optimal_knots.rds")
+knots <- knots[knots$crop %in% "hay_alfalfa" & knots$main,]
+data  <- build_hay_weather_panel(crop = "hay_alfalfa", target_periods = knots$target_periods,
+                                 prism_weather_directory = "data/prism_weather")
+data  <- dplyr::inner_join(as.data.frame(data),as.data.frame(feat)[c("county_fips","cluster")],by="county_fips")
 
-main_crop         <- "hay_alfalfa"
-knot_band         <- 5L         # cluster knots searched within +/- this of national
-candidate_periods <- 105:110    # eligible accumulation windows (5-10 months)
-
-# Preferred window (data-driven), same rule as elsewhere in the pipeline
-.nk_all     <- as.data.frame(readRDS("output/optimal_knots.rds"))
-.nk_all     <- .nk_all[.nk_all$crop %in% main_crop, ]
-main_period <- select_preferred_period(
-  r2_period         = .nk_all$target_periods,
-  r2_value          = .nk_all$R,
-  valid_periods     = unique(.nk_all$target_periods),
-  candidate_periods = candidate_periods)
-
-# National anchor knot (lowest CV error across the eligible windows)
-nk <- as.data.frame(readRDS("output/optimal_knots.rds"))
-nk <- nk[nk$crop %in% main_crop & nk$target_periods %in% c(104:112, 0), ]
-nk <- nk[order(nk$cv_error), ][1, ]
-Tmin_star <- as.integer(nk$Tmin); Tmax_star <- as.integer(nk$Tmax)
-message("National anchor knot: Tmin=", Tmin_star, "  Tmax=", Tmax_star, " ; window ", main_period)
-
-# County-year panel at the preferred window, tagged with its cluster
-pan <- build_hay_weather_panel(crop = main_crop, target_periods = main_period,
-                               prism_weather_directory = "data/prism_weather")
-data.table::setDT(pan)
-pan[, county_fips := stringr::str_pad(as.character(county_fips), 5, pad = "0")]
-cl_map <- data.table::as.data.table(readRDS("output/knot_clusters.rds")$clusters)[, .(county_fips, cluster)]
-pan <- merge(pan, cl_map, by = "county_fips")
-
-# Candidate (Tmin,Tmax) grid: national +/- band, spread >= 3, clamped to available dday
-padc     <- function(x) stringr::str_pad(x, 2, pad = "0")
-avail_dd <- as.integer(gsub("dday", "", grep("^dday[0-9]+$", names(pan), value = TRUE)))
-pairs    <- data.table::CJ(Tmin = (Tmin_star - knot_band):(Tmin_star + knot_band),
-                           Tmax = (Tmax_star - knot_band):(Tmax_star + knot_band))
-pairs    <- pairs[(Tmax - Tmin) >= 3 & Tmin %in% avail_dd & Tmax %in% avail_dd]
-message("Cluster knot search: ", nrow(pairs), " candidate pairs within +/-", knot_band)
-
-# One (cluster x pair) pooled FE fit with 5-fold CV (mirrors 004)
-fit_pair_cluster <- function(dc, tmin, tmax){
-  tryCatch({
-    d <- data.table::copy(dc)
-    d[, DD1 := pmax(get("dday00")                  - get(paste0("dday", padc(tmin))), 0)]
-    d[, DD2 := pmax(get(paste0("dday", padc(tmin))) - get(paste0("dday", padc(tmax))), 0)]
-    d[, DD3 := pmax(get(paste0("dday", padc(tmax))), 0)]
-    d <- doBy::summaryBy(lny + ppt + ppt2 + Trend + Trend2 + DD1 + DD2 + DD3 ~
-                           fip + state_code + commodity_year,
-                         data = d, FUN = mean, keep.names = TRUE, na.rm = TRUE)
-    data.table::setDT(d)
-    for(st in unique(d$state_code)){
-      d[, (paste0("trend1", st)) := ifelse(state_code %in% st, Trend, 0)]
-      d[, (paste0("trend2", st)) := ifelse(state_code %in% st, Trend2, 0)]
-    }
-    rhs  <- c("ppt","ppt2","DD1","DD2","DD3", grep("^trend", names(d), value = TRUE))
-    form <- stats::as.formula(paste("lny ~", paste(rhs, collapse = " + ")))
-    fit  <- plm::plm(form, data = d, index = c("fip","commodity_year"), model = "within")
-    co   <- coef(fit)
-    res  <- data.frame(Tmin = tmin, Tmax = tmax, R = summary(fit)$r.squared["rsq"],
-                       DD1 = co[["DD1"]], DD2 = co[["DD2"]], DD3 = co[["DD3"]])
-
-    # 5-fold CV error (out-of-sample SSE with the county FE added back), as in 004
-    d[, fold := sample(1:5, .N, replace = TRUE)]
-    pf <- plm::pdata.frame(as.data.frame(d), index = c("fip","commodity_year"), drop.index = TRUE)
-    cv <- data.table::rbindlist(lapply(1:5, function(f){
-      tryCatch({
-        tr <- pf[!pf$fold %in% f, ]; te <- pf[pf$fold %in% f, ]
-        ft <- plm::plm(form, data = tr, index = c("fip","commodity_year"), model = "within")
-        b  <- coef(ft)
-        X  <- model.matrix(form, te)[, names(b), drop = FALSE]
-        ps <- as.numeric(X %*% b)
-        fe <- plm::fixef(ft)
-        a  <- unname(fe[match(as.character(plm::index(te)[[1]]), names(fe))])
-        k  <- !is.na(a)
-        data.frame(n = sum(k), e = sum((ps[k] + a[k] - te$lny[k])^2, na.rm = TRUE))
-      }, error = function(e) NULL)
-    }), fill = TRUE)
-    cv <- cv[!cv$e %in% c(NaN, Inf, -Inf, NA), ]
-    res$cv_error <- if(nrow(cv)) stats::weighted.mean(cv$e, cv$n) else NA_real_
-    res
-  }, error = function(e) NULL)
-}
-
-# Search each cluster; pick lowest CV, then max R, then widest spread (004's rule)
-clusters <- sort(unique(pan$cluster))
-cluster_knots <- data.table::rbindlist(lapply(clusters, function(cc){
-  dc   <- pan[cluster %in% cc]
-  grid <- data.table::rbindlist(lapply(seq_len(nrow(pairs)), function(i)
-    fit_pair_cluster(dc, pairs$Tmin[i], pairs$Tmax[i])), fill = TRUE)
-  # beneficial-then-harmful sign pattern (as in 004)
-  grid <- grid[is.finite(DD1) & is.finite(DD2) & is.finite(DD3) &
-                 DD1 >= 0 & DD2 > 0 & DD3 < 0]
-  if(nrow(grid) == 0)
-    return(data.table::data.table(cluster = cc, Tmin = NA_integer_, Tmax = NA_integer_,
-                                  DD1 = NA_real_, DD2 = NA_real_, DD3 = NA_real_,
-                                  R = NA_real_, cv_error = NA_real_,
-                                  n_county = data.table::uniqueN(dc$fip)))
-  grid <- grid[order(cv_error, -R, -(Tmax - Tmin))][1]
-  data.table::data.table(cluster = cc, Tmin = as.integer(grid$Tmin), Tmax = as.integer(grid$Tmax),
-                         DD1 = grid$DD1, DD2 = grid$DD2, DD3 = grid$DD3,
-                         R = grid$R, cv_error = grid$cv_error,
-                         n_county = data.table::uniqueN(dc$fip))
-}), fill = TRUE)
-message("Per-cluster knots:"); print(cluster_knots)
+fit <- estimate_dd_knots(data, outcome="lny", unit="fip", time="commodity_year", by="cluster",
+                         controls = ~ ppt + ppt2 + factor(state_code):Trend + factor(state_code):Trend2,
+                         lower_knot=10, upper_range=c(13,40))$estimates
+cluster_knots <- data.frame(cluster=as.integer(fit$group),Tmin=fit$lower,Tmax=fit$upper,DD1=fit$b_low,DD2=fit$b_mid,DD3=fit$b_high,
+                            R=fit$r2,rss=fit$rss,n=fit$n)
+cluster_knots$n_county <- as.numeric(tapply(data$county_fips,data$cluster,function(x) length(unique(x)))[as.character(cluster_knots$cluster)])
 
 #-----------------------------------------------
 # Descriptive cluster labels                 ####
@@ -313,25 +215,18 @@ if (K_final == 4L) {
 }
 cluster_labels <- data.table::data.table(cluster = prof_lab$cluster,
                                           cluster_label = unname(lab[as.character(prof_lab$cluster)]))
-cluster_knots  <- merge(cluster_knots, cluster_labels, by = "cluster", all.x = TRUE)
-message("Cluster labels: ", paste(cluster_labels$cluster, cluster_labels$cluster_label,
-                                  sep = "=", collapse = "; "))
+cluster_knots  <- dplyr::inner_join(cluster_knots,as.data.frame(cluster_labels),by="cluster")
+print(cluster_knots)
+saveRDS(cluster_knots,file="output/optimal_knots_cluster_byzone.rds")
 
-# Fall back to the national anchor for any cluster with no valid pooled knot
-cluster_knots[is.na(Tmin), `:=`(Tmin = Tmin_star, Tmax = Tmax_star)]
-
-# Attach cluster (Tmin,Tmax,DD1-3) to EVERY county in the partition; key on the
-# 5-char `fip` that 006/007 expect, with the national anchor recorded for fallback.
-county_knots <- merge(cl_map, cluster_knots, by = "cluster", all.x = TRUE)
-county_knots[is.na(Tmin), `:=`(Tmin = Tmin_star, Tmax = Tmax_star)]
-county_knots[, `:=`(Tmin_national = Tmin_star, Tmax_national = Tmax_star,
-                    knot_band = knot_band, crop = main_crop, period = main_period)]
-county_knots[, fip := county_fips]
-saveRDS(as.data.frame(county_knots), "output/optimal_knots_cluster.rds")
-saveRDS(as.data.frame(cluster_knots), "output/optimal_knots_cluster_byzone.rds")
-message("Wrote output/optimal_knots_cluster.rds for ", nrow(county_knots), " counties across ",
-        nrow(cluster_knots), " clusters (distinct knot pairs: ",
-        nrow(unique(cluster_knots[, .(Tmin, Tmax)])), ").")
+# Attach each cluster's knots and slopes to every county in the partition
+county_knots <- dplyr::inner_join(as.data.frame(feat)[c("cluster","county_fips")],cluster_knots,by="cluster")
+county_knots$Tmin_national <- knots$Tmin
+county_knots$Tmax_national <- knots$Tmax
+county_knots$crop   <- "hay_alfalfa"
+county_knots$period <- knots$target_periods
+county_knots$fip    <- county_knots$county_fips
+saveRDS(county_knots,file="output/optimal_knots_cluster.rds")
 
 #-----------------------------------------------
 # Map the partition                          ####

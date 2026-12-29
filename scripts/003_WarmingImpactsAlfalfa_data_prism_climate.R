@@ -209,15 +209,18 @@ if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate1") {
 
 if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate2") {
 
+  source("scripts/helpers/check_state_files.R")
+
   dd_cols <- sprintf("dday%02d", 0:45)
   for(p in CLIMATE_PERIODS) dir.create(paste0("data/prism_climate/period",p), showWarnings = FALSE, recursive = TRUE)
 
-  lapply(
+  counts <- lapply(
     list.files(study_environment$wd$prism_climate),
     function(year){
       # year <- 1980
       df <- data.table::rbindlist(
         lapply(list.files(file.path(study_environment$wd$prism_climate,year),full.names = T),readRDS), fill = TRUE)
+      if(!"period" %in% names(df)) return(NULL)   # no files for this year
       df <- df[period %in% CLIMATE_PERIODS & !is.na(county_fips),]
       df[,warming_scenario := as.numeric(as.character(warming_scenario))]
       # 1980 seasons that run past December come as two part-season rows (PRISM source label change): add them up
@@ -226,6 +229,9 @@ if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate2") {
         saveRDS(df[period %in% p,],file=file.path("data/prism_climate",paste0("period",p),paste0("prism_climate_",year,".rds")))
       }
       print(paste(year,length(list.files(file.path(study_environment$wd$prism_climate,year))),"states"))
+      return(df[, .(year = year, n = uniqueN(county_fips)), by = "state_code"])
     })
+
+  check_state_files(rbindlist(counts), study_environment$wd$prism_climate)
 
 }

@@ -72,17 +72,19 @@ Sourced from the repository root, in order:
 
 ## Reproducing
 
-Scripts run in number order. The heavy steps run on an HPC/SLURM cluster, after `001`:
+Scripts run in number order. The heavy steps run on an HPC/SLURM cluster. After `001`,
+`bash scripts/run_beocat.sh` submits them all, each waiting for what it needs:
 
-| Job file | Runs | Wait for |
+| Job file | Runs | Waits for |
 |---|---|---|
 | `job002_weather.sbatch` | `002` | `001` |
 | `job003_climate.sbatch` | `003` | `001` |
 | `job004_knots.sbatch` | `004`, `005` | weather |
 | `job006_estimation.sbatch` | `006` | climate, knots |
 
-`002` and `003` make one file per year and state, then combine them; the job files queue the combine
-step themselves. Submitting a job again makes only the missing files. `007` onward runs on a PC
+`002` and `003` make one file per year and state, then combine them. If any county is missing, the
+combine step stops and the later jobs are cancelled; run `run_beocat.sh` again to make only the
+missing files. `007` onward runs on a PC
 through `run_article.R`.
 
 Scripts `001`, `002`, and `003` build the processed panels / climate scenarios

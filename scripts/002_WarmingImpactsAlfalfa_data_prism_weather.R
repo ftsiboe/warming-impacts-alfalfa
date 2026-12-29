@@ -198,10 +198,12 @@ if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_wther1") {
 
 if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_wther2") {
 
+  source("scripts/helpers/check_state_files.R")
+
 
   dir.create(file.path("data/prism_weather"))
 
-  lapply(
+  counts <- lapply(
     list.files(study_environment$wd$prism_weather),
     function(year){
       tryCatch({
@@ -221,10 +223,12 @@ if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_wther2") {
         saveRDS(df,file=file.path("data/prism_weather",paste0("prism_weather_",year,".rds")))
         print(paste(year,length(list.files(file.path(study_environment$wd$prism_weather,year))),"states"))
 
-        invisible()
+        return(df[!is.na(county_fips), .(year = year, n = uniqueN(county_fips)), by = "state_code"])
 
       }, error=function(e){NULL})
     })
+
+  check_state_files(rbindlist(counts), study_environment$wd$prism_weather)
 
 }
 

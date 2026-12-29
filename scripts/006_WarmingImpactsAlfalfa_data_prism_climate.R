@@ -12,6 +12,7 @@ rm(list=ls(all=TRUE));library(future.apply);library(data.table);library(terra)
 
 study_environment <- readRDS("data/study_environment.rds")
 
+# Stage 0 (prism_climate0): list the year x state files still to be made.
 # Stage 1 (prism_climate1): daily PRISM + uniform warming -> degree days by county, one file
 #   per year x state in fastscratch. Slow; needs re-running only if the raw data change.
 # Stage 2 (prism_climate2): bind the states and write one file per season length x year to
@@ -45,7 +46,7 @@ gridNumber_prism  = get_raster_grid(source = "prism",  force = FALSE)$prismRaste
 
 }
 
-function(){
+if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_climate0") {
 
   state_fips <- unique(as.data.table(tigris::fips_codes)[, .(state_code, state)])
   state_fips[, state_code := as.integer(state_code)]
@@ -74,6 +75,7 @@ function(){
   ARRAY <- ARRAY[order(-ARRAY$year),]
   # ARRAY <- ARRAY[state_ab %in% "KS"]
   saveRDS(ARRAY,file="output/climate_ARRAY.rds")
+  print(nrow(ARRAY))
 
 }
 

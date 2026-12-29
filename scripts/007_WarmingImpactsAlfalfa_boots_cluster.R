@@ -20,7 +20,9 @@ if(!file.exists("output/boot_list.rds")){
   for(bt in 1:100){
     boot_list[[stringr::str_pad(bt,pad="0",4)]] <- sample(boot_list$`0000`, length(boot_list$`0000`), replace = TRUE)
   }
-  saveRDS(boot_list,file="output/boot_list.rds")
+  # written under a temporary name first, so parallel tasks never read a half-written file
+  tmp <- tempfile("boot_list",tmpdir="output")
+  saveRDS(boot_list,file=tmp);file.rename(tmp,"output/boot_list.rds")
 }
 boot_list <- readRDS("output/boot_list.rds")
 

@@ -28,7 +28,6 @@ prism_list$date <- as.Date(gsub("prism_daily_all_4km_","",basename(prism_list$fi
 prism_list$year <- as.numeric(format(prism_list$date ,format = "%Y"))
 year_list <- unique(prism_list$year)
 year_list <- max(year_list):min(year_list)
-year_list <- c(1953,1957)
 # plan(multisession)
 
 # County Aggregation
@@ -44,7 +43,8 @@ countySpatialWeights[
   , county_fips := as.character(paste0(stringr::str_pad(as.numeric(as.character(state_code)), 2, pad = "0"),
                                stringr::str_pad(as.numeric(as.character(county_code)), 3, pad = "0")))]
 
-function(){
+# Task list: the year x state files still to be made
+if(Sys.getenv("SLURM_JOB_NAME") %in% "prism_wther0") {
 
   state_fips <- unique(as.data.table(tigris::fips_codes)[, .(state_code, state)])
   state_fips[, state_code := as.integer(state_code)]
@@ -77,6 +77,7 @@ function(){
   ARRAY <- ARRAY[! name %in% basename(list.files(path=study_environment$wd$prism_weather, recursive = TRUE))]
 
   saveRDS(ARRAY,file="output/weather_ARRAY.rds")
+  print(nrow(ARRAY))
 
 }
 

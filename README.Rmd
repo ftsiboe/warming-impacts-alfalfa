@@ -75,8 +75,10 @@ Sourced from the repository root, in order:
 - `100_WarmingImpactsAlfalfa_exhibits.R`: figures & tables (`output/exhibits/`).
 - `101_WarmingImpactsAlfalfa_cattle_exposure.R`: cattle exposure to yield losses, Figure 6.
 - `200_WarmingImpactsAlfalfa_study_releases.R`: packaged release archive.
-- `helpers/estimate_dd_knots.R`: the constrained NLS estimator; works with any panel that has
-  cumulative degree-day columns.
+
+The constrained NLS estimator, `estimate_piecewise_degree_days()`, is in the
+rAgroClimate package. Scripts `004`, `005`, `006` and `100` load it
+from a local copy: beside the project folder on Beocat, in the GitHub packages folder on the PC.
 
 ## Reproducing
 

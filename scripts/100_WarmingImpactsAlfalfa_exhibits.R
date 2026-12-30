@@ -8,8 +8,10 @@ invisible(lapply(list.files("scripts/helpers", pattern = "[.]R$", full.names = T
 sysname <- tolower(as.character(Sys.info()[["sysname"]]))
 if(grepl("windows", sysname)){
   devtools::load_all("C:/Users/ftsib/Dropbox (Personal)/GitHub/packages/gwkit")
+  devtools::load_all("C:/Users/ftsib/Dropbox (Personal)/GitHub/packages/rAgroClimate", quiet = TRUE)
 }else{
   devtools::load_all(file.path(dirname(getwd()),"packages/gwkit"))
+  devtools::load_all(file.path(dirname(getwd()),"rAgroClimate"), quiet = TRUE)
 }
 myTheme <-   ers_theme() +
   theme(plot.title= element_text(size=10.5),
@@ -183,7 +185,7 @@ data <- build_hay_weather_panel(
   crop = "hay_alfalfa", target_periods = preferred_period,   # data-driven preferred window (Table 1 & Figure 1)
   prism_weather_directory = "data/prism_weather")
 data <- as.data.frame(data)
-data[c("DD1", "DD2", "DD3")] <- build_dd_segments(data, Tmin, Tmax)
+data[c("DD1", "DD2", "DD3")] <- build_piecewise_degree_days(data, Tmin, Tmax)
 
 # Degree Days 1
 DD1 <- ggplot(data=data, aes(x=commodity_year, y=DD1,group = commodity_year)) +
@@ -210,7 +212,7 @@ save_exhibit("output/exhibits/DD1.png", DD1, dpi = 600,width = 9, height = 6)
 # Degree Days 2
 DD2 <- ggplot(data=data, aes(x=commodity_year, y=DD2,group = commodity_year)) +
   geom_boxplot(color="#00583D",outlier.size=0.5) +
-  labs(title=paste0("(c) Degree-day (",Tmin,"°C to ",Tmax,"°C)"),
+  labs(title=paste0("(c) Degree-day (",Tmin,"°C to ",round(Tmax,1),"°C)"),
        x="\nYear",
        y = NULL,
        caption = "") +
@@ -232,7 +234,7 @@ save_exhibit("output/exhibits/DD2.png", DD2, dpi = 600,width = 9, height = 6)
 # Degree Days 3
 DD3 <- ggplot(data=data, aes(x=commodity_year, y=DD3,group = commodity_year)) +
   geom_boxplot(color="#00583D",outlier.size=0.5) +
-  labs(title=paste0("(d) Degree-day (above ",Tmax,"°C)"),
+  labs(title=paste0("(d) Degree-day (above ",round(Tmax,1),"°C)"),
        x="\nYear",
        y = NULL,
        caption = "") +
@@ -395,7 +397,7 @@ pan <- build_hay_weather_panel(crop = "hay_alfalfa", target_periods = main_perio
                                prism_weather_directory = "data/prism_weather")
 data.table::setDT(pan); pan[, county_fips := stringr::str_pad(as.character(county_fips), 5, pad = "0")]
 pan <- merge(pan, data.table::as.data.table(clw), by = "county_fips")
-dd_means <- function(dt, tmin, tmax) colMeans(build_dd_segments(dt, tmin, tmax), na.rm = TRUE)
+dd_means <- function(dt, tmin, tmax) colMeans(build_piecewise_degree_days(dt, tmin, tmax), na.rm = TRUE)
 ddm      <- t(sapply(byz$cluster, function(cc){
   kt <- byz[byz$cluster == cc, ]; dd_means(pan[cluster == cc], kt$Tmin, kt$Tmax) }))
 ddm_full <- dd_means(pan, Tmin_star, Tmax_star)

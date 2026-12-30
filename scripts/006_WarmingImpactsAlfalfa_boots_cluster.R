@@ -9,6 +9,12 @@
 rm(list=ls(all=TRUE));gc();library(data.table);library(plm);library(car)
 study_environment <- readRDS("data/study_environment.rds")
 invisible(lapply(list.files("scripts/helpers", pattern = "[.]R$", full.names = TRUE), source))
+# rAgroClimate has the estimator, estimate_piecewise_degree_days()
+if(grepl("windows", tolower(Sys.info()[["sysname"]]))){
+  devtools::load_all("C:/Users/ftsib/Dropbox (Personal)/GitHub/packages/rAgroClimate", quiet = TRUE)
+}else{
+  devtools::load_all(file.path(dirname(getwd()),"rAgroClimate"), quiet = TRUE)
+}
 dir_estimations <- file.path(dirname(study_environment$wd$boots),"estimations")
 dir.create(dir_estimations, showWarnings = FALSE, recursive = TRUE)
 
@@ -55,15 +61,16 @@ for(i in 1:nrow(ARRAY)){
                                                 prism_weather_directory = "data/prism_weather"))
   controls <- ~ ppt + ppt2 + factor(state_code):Trend + factor(state_code):Trend2
 
-  fit <- estimate_dd_knots(data, outcome="lny", unit="fip", time="commodity_year", controls=controls,
-                           lower_knot=10, upper_range=c(13,40), boot_draws=boot_list[-1])
+  fit <- estimate_piecewise_degree_days(data, outcome="lny", unit="fip", time="commodity_year", controls=controls,
+                                        lower_threshold=10, upper_threshold_range=c(13,40), se="bootstrap", boot_draws=boot_list[-1])
   nat <- rbind(fit$estimates,fit$boot)
   ctl <- rbind(fit$controls,fit$boot_controls)
 
   cls <- NULL
   if(crop_i %in% "hay_alfalfa"){
-    fit <- estimate_dd_knots(merge(data,clusters,by="county_fips"), outcome="lny", unit="fip", time="commodity_year",
-                             controls=controls, by="cluster", lower_knot=10, upper_range=c(13,40), boot_draws=boot_list[-1])
+    fit <- estimate_piecewise_degree_days(merge(data,clusters,by="county_fips"), outcome="lny", unit="fip", time="commodity_year",
+                                          controls=controls, by="cluster", lower_threshold=10, upper_threshold_range=c(13,40),
+                                          se="bootstrap", boot_draws=boot_list[-1])
     cls <- rbind(fit$estimates,fit$boot)
   }
 
@@ -71,7 +78,7 @@ for(i in 1:nrow(ARRAY)){
   # left out of the regression and the tests.
   e  <- nat[nat$draw %in% "0000",]
   dd <- c("DD1","DD2","DD3")[c(e$b_low,e$b_mid,e$b_high) != 0]
-  test_data <- cbind(data,build_dd_segments(data,e$lower,e$upper))
+  test_data <- cbind(data,build_piecewise_degree_days(data,e$lower,e$upper))
   for(st in unique(test_data$state_code)){
     test_data[,paste0("trend1",st)] <- ifelse(test_data$state_code %in% st,test_data$Trend,0)
     test_data[,paste0("trend2",st)] <- ifelse(test_data$state_code %in% st,test_data$Trend2,0)
@@ -139,7 +146,7 @@ for(i in 1:nrow(ARRAY)){
         # counties with no cluster take the national estimates
         for(v in c("lower","upper","b_low","b_mid","b_high")) impact[[v]] <- ifelse(impact[[v]] %in% NA,e[,v],impact[[v]])
       }
-      DD <- build_dd_segments(impact,impact$lower,impact$upper)
+      DD <- build_piecewise_degree_days(impact,impact$lower,impact$upper)
       impact <- impact[,c("county_fips","warming_scenario")][, xb := DD$DD1*impact$b_low + DD$DD2*impact$b_mid + DD$DD3*impact$b_high]
       base   <- impact[warming_scenario %in% 0,]
       impact[, impact := (exp(xb - base$xb[match(county_fips,base$county_fips)]) - 1)*100]

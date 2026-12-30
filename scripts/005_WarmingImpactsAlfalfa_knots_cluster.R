@@ -20,6 +20,12 @@ rm(list = ls(all = TRUE)); gc()
 library(magrittr); library(tidyverse); library(data.table); library(stringr)
 study_environment <- readRDS("data/study_environment.rds")
 invisible(lapply(list.files("scripts/helpers", pattern = "[.]R$", full.names = TRUE), source))
+# rAgroClimate has the estimator, estimate_piecewise_degree_days()
+if(grepl("windows", tolower(Sys.info()[["sysname"]]))){
+  devtools::load_all("C:/Users/ftsib/Dropbox (Personal)/GitHub/packages/rAgroClimate", quiet = TRUE)
+}else{
+  devtools::load_all(file.path(dirname(getwd()),"rAgroClimate"), quiet = TRUE)
+}
 set.seed(08032024)
 
 #-----------------------------------------------
@@ -190,9 +196,9 @@ data  <- build_hay_weather_panel(crop = "hay_alfalfa", target_periods = knots$ta
                                  prism_weather_directory = "data/prism_weather")
 data  <- dplyr::inner_join(as.data.frame(data),as.data.frame(feat)[c("county_fips","cluster")],by="county_fips")
 
-fit <- estimate_dd_knots(data, outcome="lny", unit="fip", time="commodity_year", by="cluster",
-                         controls = ~ ppt + ppt2 + factor(state_code):Trend + factor(state_code):Trend2,
-                         lower_knot=10, upper_range=c(13,40))$estimates
+fit <- estimate_piecewise_degree_days(data, outcome="lny", unit="fip", time="commodity_year", by="cluster",
+                                      controls = ~ ppt + ppt2 + factor(state_code):Trend + factor(state_code):Trend2,
+                                      lower_threshold=10, upper_threshold_range=c(13,40), se="none")$estimates
 cluster_knots <- data.frame(cluster=as.integer(fit$group),Tmin=fit$lower,Tmax=fit$upper,DD1=fit$b_low,DD2=fit$b_mid,DD3=fit$b_high,
                             R=fit$r2,rss=fit$rss,n=fit$n)
 cluster_knots$n_county <- as.numeric(tapply(data$county_fips,data$cluster,function(x) length(unique(x)))[as.character(cluster_knots$cluster)])

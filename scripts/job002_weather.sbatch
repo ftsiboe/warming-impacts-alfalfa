@@ -1,7 +1,7 @@
 #!/bin/bash -l
 
 #SBATCH --job-name=prism_wther1
-#SBATCH --time=0-20:00:00
+#SBATCH --time=0-12:00:00
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --mem=28G

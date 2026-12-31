@@ -17,8 +17,8 @@ RUN_006 <- FALSE  # yield models, warming impacts, bootstrap (about an hour)
 RUN_007 <- FALSE  # availability and associations, baseline
 RUN_008 <- FALSE  # summaries
 RUN_009 <- FALSE  # availability and cattle (about 2 hours)
-RUN_100 <- TRUE  # figures and tables
-RUN_101 <- TRUE  # cattle exposure, Figure 6 (after 100)
+RUN_100 <- FALSE  # figures and tables
+RUN_101 <- FALSE  # cattle exposure, Figure 6 (after 100)
 RUN_010 <- FALSE  # constraint checks, Table S1 and Figure S3 (after 008; about an hour)
 
 S <- "scripts"

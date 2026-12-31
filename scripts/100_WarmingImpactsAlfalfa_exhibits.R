@@ -577,7 +577,7 @@ Result$x <- Result$Temp
 Xlab <- unique(Result[c("x","Temp")])
 Xlab <- Xlab[Xlab$Temp %in% seq(1,45,5),]
 
-colors <- c("Step Function" = "#B83E27", "95% confidence interval for **" = "#D7E5C8")
+colors <- c("Step Function" = "#B83E27", "95 percent confidence interval for **" = "#D7E5C8")
 colors[preferred_lab] <- "#00583D"
 
 
@@ -608,7 +608,7 @@ Curve$months <- Result$months[match(Curve$period, Result$period)]
 fig.a <- ggplot(data=Curve,aes(x=x, y=Piece,group=period)) +
   geom_hline(yintercept = 0,size = 0.2,color = "black") +
   geom_ribbon(data=Curve[Curve$period %in% preferred_period,], aes(x=x, ymin = Piece_lo, ymax = Piece_hi,
-                               fill="95% confidence interval for **"),color="white") +
+                               fill="95 percent confidence interval for **"),color="white") +
   geom_line(data=Curve[Curve$period %in% preferred_period,],aes(x=x,y=Piece,color=preferred_lab),size = 0.8,linetype="solid")  +
   geom_line(data=Curve[!Curve$period %in% preferred_period,],aes(x=x,y=Piece,color=months),size = 0.8,linetype="aa",alpha=0.5)  +
   labs(title="",x = "", y = "log yield (tons/acre)\n",fill ="",color ="growing season weather\naggregation window", caption = "") +

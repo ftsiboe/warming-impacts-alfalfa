@@ -91,7 +91,11 @@ Counties <- crop(project(Counties, crs(USMUR)), ext(USMUR)); rm(USMUR); gc()
 Counties$fip <- as.character(paste0(stringr::str_pad(as.numeric(as.character(Counties$STATEFP)), 2, pad = "0"),
                                     stringr::str_pad(as.numeric(as.character(Counties$COUNTYFP)), 3, pad = "0")))
 cxy <- geom(centroids(Counties))[, c("x","y")]
-centroids_all <- data.frame(fip = Counties$fip, longitude = cxy[, "x"], latitude = cxy[, "y"], stringsAsFactors = FALSE)
+# x, y are in meters; Great Circle needs degrees, the other distance metrics use the meters
+deg <- geom(project(centroids(Counties), "EPSG:4326"))[, c("x","y")]
+centroids_all <- data.frame(fip = Counties$fip, x = cxy[, "x"], y = cxy[, "y"],
+                            longitude = deg[, "x"], latitude = deg[, "y"], stringsAsFactors = FALSE)
+metric_coords <- function(dm) if (dm %in% "Great Circle") c("longitude","latitude") else c("x","y")
 sp <- dplyr::inner_join(sp[, c("fip","prod00","cattle")], centroids_all, by = "fip")
 
 #-----------------------------------------------
@@ -173,7 +177,7 @@ compute_cell <- function(cl){
   lagk <- data.table::rbindlist(lapply(metrics, function(dm){
     tryCatch(data.table::as.data.table(gwkit::estimate_gwlag_kernels(
       data = as.data.frame(w), unit = "fip", value_cols = vc,
-      coords = c("longitude","latitude"), predict = centroids_all,
+      coords = metric_coords(dm), predict = centroids_all,
       distance_metric = dm, kernel = kernels_all, adaptive = FALSE,
       bw = NULL, bandwidth = "per_kernel", bw_response = REF,
       include_self = FALSE)), error = function(e) NULL)

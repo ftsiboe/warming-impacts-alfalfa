@@ -57,7 +57,11 @@ Counties <- crop(project(Counties, crs(USMUR)), ext(USMUR)); rm(USMUR); gc()
 Counties$fip <- as.character(paste0(stringr::str_pad(as.numeric(as.character(Counties$STATEFP)), 2, pad = "0"),
                                     stringr::str_pad(as.numeric(as.character(Counties$COUNTYFP)), 3, pad = "0")))
 cxy <- geom(centroids(Counties))[, c("x","y")]
-centroids_all <- data.frame(fip = Counties$fip, longitude = cxy[, "x"], latitude = cxy[, "y"], stringsAsFactors = FALSE)
+# x, y are in meters; Great Circle needs degrees, the other distance metrics use the meters
+deg <- geom(project(centroids(Counties), "EPSG:4326"))[, c("x","y")]
+centroids_all <- data.frame(fip = Counties$fip, x = cxy[, "x"], y = cxy[, "y"],
+                            longitude = deg[, "x"], latitude = deg[, "y"], stringsAsFactors = FALSE)
+metric_coords <- function(dm) if (dm %in% "Great Circle") c("longitude","latitude") else c("x","y")
 sp_data <- dplyr::inner_join(sp_data, centroids_all, by = "fip")
 
 #-----------------------------------------------
@@ -68,10 +72,10 @@ sp_data <- dplyr::inner_join(sp_data, centroids_all, by = "fip")
 # the adaptive bandwidth and b2 reuses it - same response/coords, so exact.
 estimate_metric <- function(dm_name){
   tryCatch({
-    src  <- sp_data[, c("fip","longitude","latitude","prod00")]
+    src  <- sp_data[, c("fip","x","y","longitude","latitude","prod00")]
     lagk <- as.data.frame(gwkit::estimate_gwlag_kernels(
       data = src, unit = "fip", value_cols = "prod00",
-      coords = c("longitude","latitude"), predict = centroids_all,
+      coords = metric_coords(dm_name), predict = centroids_all,
       distance_metric = dm_name, kernel = kernels_all,
       adaptive = FALSE, bw = NULL, bandwidth = "per_kernel",
       bw_response = "prod00", include_self = FALSE))
@@ -88,18 +92,18 @@ estimate_metric <- function(dm_name){
         availability <- as.data.frame(av)[, c("fip","prod00","prod00_LM","avail00")]
 
         aj <- merge(data.table::as.data.table(availability),
-                    data.table::as.data.table(sp_data[, c("fip","longitude","latitude","cattle")]), by = "fip")
+                    data.table::as.data.table(sp_data[, c("fip","x","y","longitude","latitude","cattle")]), by = "fip")
         aj <- aj[is.finite(cattle) & is.finite(avail00) & is.finite(prod00) & is.finite(prod00_LM)]
         aj[, `:=`(lcattle = log(cattle + 1e-9), lavail00 = log(avail00 + 1e-9),
                   lprod00 = log(prod00 + 1e-9), lprod00_LM = log(prod00_LM + 1e-9))]
         aj <- as.data.frame(aj)
 
         b1  <- gwkit::estimate_gwr(aj, unit = "fip", formula = lcattle ~ lavail00,
-          coords = c("longitude","latitude"), predict = centroids_all,
+          coords = metric_coords(dm_name), predict = centroids_all,
           distance_metric = dm_name, kernel = km, adaptive = TRUE, bw = NULL, terms = "lavail00")
         bwg <- attr(b1, "bandwidth")                       # reuse in b2 (same response/coords -> same bw)
         b2  <- gwkit::estimate_gwr(aj, unit = "fip", formula = lcattle ~ lprod00 + lprod00_LM,
-          coords = c("longitude","latitude"), predict = centroids_all,
+          coords = metric_coords(dm_name), predict = centroids_all,
           distance_metric = dm_name, kernel = km, adaptive = TRUE, bw = bwg, terms = c("lprod00","lprod00_LM"))
         assoc <- data.table::rbindlist(list(b1, b2), fill = TRUE)
         assoc <- assoc[estimand %in% "mean"]

@@ -436,7 +436,14 @@ for (i in seq_along(SCENARIOS)) {
 aa_assoc <- as.data.frame(readRDS(file.path(OUTPUT, "availability_associations.rds"))$associations)
 aa_assoc <- aa_assoc[!aa_assoc$fip %in% c("0", "00000") & is.finite(aa_assoc$est), ]
 el <- function(nm) stats::median(aa_assoc$est[aa_assoc$name == nm], na.rm = TRUE)
+# Counties that enter the cattle-availability regressions with a zero: 007 sets missing production
+# to zero and takes logs as log(x + 1e-9)
+.zc <- sr_cty[is.finite(inventory)]
+.zero_counties <- list(n_zero_prod = .zc[is.na(production) | production == 0, .N],
+                       zero_prod_cattle_share = round(100 * .zc[is.na(production) | production == 0, sum(inventory)] / .zc[, sum(inventory)], 1),
+                       n_zero_cattle = .zc[inventory == 0, .N])
 livestock <- list(
+  zero_counties        = .zero_counties,
   responsiveness       = assert_present(round(el("avail00"), 2), "livestock$responsiveness"),
   own_production       = round(el("prod00"), 2),
   neighbour_production = round(el("prod00_LM"), 2),
@@ -485,7 +492,7 @@ cattle_exposure$per_head_q4_min <- round(.ce_q[quartile == "Highest", per_head_m
 cattle_exposure$per_head_q2_max <- round(.ce_q[quartile == "Low",     per_head_max], 2)
 cattle_exposure$q1_cattle_share <- round(.ce_q[quartile == "Lowest",  cattle_share], 0)
 cattle_exposure$coverage        <- ce$coverage
-# Table S1: cattle-weighted yield change by quartile of alfalfa produced per head of cattle
+# Table S2: cattle-weighted yield change by quartile of alfalfa produced per head of cattle
 .qs <- .ce_q[order(match(quartile, c("Lowest", "Low", "High", "Highest")))]
 .qi <- function(q, s) .ce_qi[quartile == q & abs(scenario - s) < 1e-8, cattle_w][1]
 cattle_exposure$tab_s1 <- stats::setNames(data.frame(
@@ -499,6 +506,54 @@ cattle_exposure$tab_s1 <- stats::setNames(data.frame(
   stringsAsFactors = FALSE),
   c("Alfalfa per head (county quartile)", "Tons of alfalfa per head", "Counties",
     "Share of U.S. cattle (percent)", "Yield change, +1\u00B0C (percent)", "Yield change, +3\u00B0C (percent)"))
+## --- Constraint checks (Table S1, from 010) ---------------------------------
+.cc  <- as.data.table(readRDS(file.path(SUMMARY, "summary_constraint_checks.rds"))$summary)
+.cc_cases <- c(preferred = "Preferred\u2020\u2020", low = "Low slope unrestricted", middle = "Middle slope unrestricted",
+               high = "High slope unrestricted", lower = "Lower threshold estimated", all = "All constraints removed")
+.cg  <- function(cs, nm, col = "Estimate") .cc[case == cs & name == nm][[col]][1]
+.f   <- function(x, d) formatC(x, format = "f", digits = d, big.mark = ",")
+.cc_int  <- function(cs, nm) sprintf("%s [%s, %s]", .f(.cg(cs, nm), 1), .f(.cg(cs, nm, "lo"), 1), .f(.cg(cs, nm, "hi"), 1))
+.cc_low  <- function(cs, nm) if (cs %in% c("lower", "all")) .cc_int(cs, nm) else .f(.cg(cs, nm), 1)
+# x1000, bootstrap SE; no star when the 95 percent interval reaches zero (as in Table 2)
+.cc_coef <- function(cs, nm) {
+  e <- .cg(cs, nm); se <- .cg(cs, nm, "sd")
+  p <- if (.cg(cs, nm, "lo") * .cg(cs, nm, "hi") <= 0) 1 else 2 * stats::pnorm(-abs(e / se))
+  sprintf("%s%s (%s)", .f(e * 1000, 3), star(p), .f(se * 1000, 3))
+}
+.cc_rows <- list(
+  list("Lower threshold (\u00B0C)",                     "lower",   .cc_low),
+  list("Upper threshold (\u00B0C)",                     "upper",   .cc_int),
+  list("Degree-day (below lower threshold)",            "b_low",   .cc_coef),
+  list("Degree-day (between thresholds)",               "b_mid",   .cc_coef),
+  list("Degree-day (above upper threshold)",            "b_high",  .cc_coef),
+  list("Precipitation (inches)",                        "ppt",     .cc_coef),
+  list("Precipitation (inches) squared",                "ppt2",    .cc_coef),
+  list("No. of observations",                           "n",       function(cs, nm) .f(.cg(cs, nm), 0)),
+  list("No. of counties",                               "",        function(cs, nm) .f(N_COUNTIES, 0)),
+  list("R-squared",                                     "r2",      function(cs, nm) .f(.cg(cs, nm), 4)),
+  list("Yield change, +1\u00B0C, by acres (percent)",  "acres1",  .cc_int),
+  list("Yield change, +3\u00B0C, by acres (percent)",  "acres3",  .cc_int),
+  list("Yield change, +1\u00B0C, by cattle (percent)", "cattle1", .cc_int),
+  list("Yield change, +3\u00B0C, by cattle (percent)", "cattle3", .cc_int))
+constraint_checks <- list(
+  tab = stats::setNames(as.data.frame(do.call(rbind, lapply(.cc_rows, function(r)
+    c(r[[1]], vapply(names(.cc_cases), r[[3]], character(1), nm = r[[2]])))), stringsAsFactors = FALSE), c(" ", .cc_cases)),
+  est = lapply(split(.cc, by = "case"), function(d) stats::setNames(as.list(d$Estimate), d$name)))
+# numbers for the text: losses with one constraint removed (smallest, largest) and with all removed
+.cc_one <- c("low", "middle", "high", "lower")
+.cc_vec <- function(nm) vapply(.cc_one, .cg, numeric(1), nm = nm)
+constraint_checks$one_s10_min <- max(.cc_vec("acres1")); constraint_checks$one_s10_max <- min(.cc_vec("acres1"))
+constraint_checks$one_s30_min <- max(.cc_vec("acres3")); constraint_checks$one_s30_max <- min(.cc_vec("acres3"))
+constraint_checks$all_upper_lo <- .cg("all", "upper", "lo"); constraint_checks$all_upper_hi <- .cg("all", "upper", "hi")
+.cc_d <- as.data.table(readRDS(file.path(SUMMARY, "summary_constraint_checks.rds"))$draws)[draw != "0000"]
+.cc_d <- dcast(.cc_d[name %in% c("acres1", "acres3", "cattle1", "cattle3")], case + draw ~ name, value.var = "Estimate")
+constraint_checks$cattle_worse <- mean(.cc_d$cattle1 < .cc_d$acres1 & .cc_d$cattle3 < .cc_d$acres3)
+# the preferred column must be the paper's own estimates; if not, 010 is out of date
+.cc_gap <- max(abs(c(.cg("preferred", "upper")   - knots$upper,
+                     .cg("preferred", "acres1")  - impact$s10,
+                     .cg("preferred", "acres3")  - impact$s30)))
+if (.cc_gap > 0.06) stop("Table S1: the preferred column differs from the paper's estimates; run 010 again", call. = FALSE)
+
 # Figure 6c bivariate map (+1 C): % of U.S. cattle in each yield-class x density-tercile cell
 .mc <- as.data.table(ce$map_cells)
 cattle_exposure$map <- list(
@@ -531,6 +586,10 @@ cl    <- clusters
 ce_q  <- function(k) unlist(cattle_exposure[c("q_lowest","q_low","q_high","q_highest")] |> lapply(function(x) x[[k]]))
 
 claims <- c(
+  "4.2: one slope sign removed, national response unchanged"           = max(abs(vapply(c("low","middle","high"), .cg, numeric(1), nm = "upper") - .cg("preferred", "upper"))) < 0.01,
+  "4.2: +1C loss the same with any one constraint removed"             = all(round(.cc_vec("acres1"), 1) == round(impact$s10, 1)),
+  "4.2: preferred model gives the smallest losses"                     = all(c(.cc_vec("acres3"), .cg("all", "acres3")) < impact$s30 + 0.01) & .cg("all", "acres1") < impact$s10,
+  "4.4: cattle-weighted loss larger in every draw of every case"       = constraint_checks$cattle_worse == 1,
   "Methods: both thresholds, when estimated, settle 3C apart"          = knots$free_upper - knots$free_lower < 3.05,
   "4.1: slope between thresholds positive, 1 percent, all windows"     = all(slope("DD2","Estimate") > 0 & slope("DD2","p_value") < 0.01),
   "4.1: slope above threshold negative, 1 percent, all windows"        = all(slope("DD3","Estimate") < 0 & slope("DD3","p_value") < 0.01),
@@ -571,7 +630,7 @@ objs <- list(
   impact_state = impact_state, county_share = county_share, spatial = spatial,
   baseline = baseline, window = window, assoc = assoc, clusters = clusters,
   impact_avail = impact_avail, impact_cattle = impact_cattle, livestock = livestock,
-  cattle_exposure = cattle_exposure)
+  cattle_exposure = cattle_exposure, constraint_checks = constraint_checks)
 
 jsonlite::write_json(objs, OBJECTS_JSON, pretty = TRUE, auto_unbox = TRUE, digits = NA)
 message("301_article_objects: wrote ", OBJECTS_JSON,

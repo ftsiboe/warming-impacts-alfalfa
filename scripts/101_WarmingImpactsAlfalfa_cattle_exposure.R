@@ -12,7 +12,7 @@
 #       versus weighted by county cattle inventory, both with 95% bootstrap bands
 #   (b) share of U.S. cattle vs share of alfalfa acres in counties losing >= 5%
 #   (c) bivariate county map at +1 C: yield-change class x cattle-density tercile
-#   Also computed for the text / Table S1: cattle shares by loss bin, the largest herds,
+#   Also computed for the text / Table S2: cattle shares by loss bin, the largest herds,
 #   and cattle-weighted yield change by quartile of alfalfa produced per head.
 #
 # Point estimates use the full-sample boot "0000" (Estimate_0000), exactly like

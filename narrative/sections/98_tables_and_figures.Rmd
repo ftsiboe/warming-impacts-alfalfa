@@ -133,18 +133,36 @@ ft_tab(objs$coef$tab, measure = 9, first_col = 0.28)
 :::
 
 ::: {custom-style="Exhibit Note"}
-*Notes: Panel (a) averages the predicted county alfalfa yield changes under each uniform warming scenario twice: weighted by alfalfa harvested acres (green; the national impacts of Figure 4) and by county cattle inventory (red). Shaded bands are 95 percent year-block bootstrap intervals for each average; because both averages are computed from the same draws, the gap between them is estimated more precisely than the overlap of the bands suggests. Panel (b) gives the share of U.S. cattle inventory (red) and of alfalfa acres (green) in counties whose yield falls by at least 5 percent. Panel (c) maps each county's yield change under +1°C (gain, loss of 0–5 percent, loss of at least 5 percent) against its cattle density (terciles of cattle per square mile, split at `r objs$cattle_exposure$map$dens_low` and `r objs$cattle_exposure$map$dens_high` head); numbers in the legend cells are the share of U.S. cattle in each class. Density is used for display only; all averages and shares are weighted by head counts. Grey counties have no cattle or no estimate.*
+*Notes: Panel (a) averages the predicted county alfalfa yield changes under each uniform warming scenario twice: weighted by alfalfa harvested acres (the national impacts of Figure 4) and by county cattle inventory. Shaded bands are 95 percent year-block bootstrap intervals for each average; because both averages are computed from the same draws, the gap between them is estimated more precisely than the overlap of the bands suggests. Panel (b) gives the share of U.S. cattle inventory and of alfalfa acres in counties whose yield falls by at least 5 percent. Panel (c) maps each county's yield change under +1°C (gain, loss of 0–5 percent, loss of at least 5 percent) against its cattle density (terciles of cattle per square mile, split at `r objs$cattle_exposure$map$dens_low` and `r objs$cattle_exposure$map$dens_high` head); numbers in the legend cells are the share of U.S. cattle in each class. Density is used for display only; all averages and shares are weighted by head counts. Grey counties have no cattle or no estimate.*
 :::
 
-\newpage
+```{=openxml}
+<w:p><w:pPr><w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="326"/></w:sectPr></w:pPr></w:p>
+```
 
 # Supplementary Material
 
 ::: {custom-style="Exhibit Title"}
-**Table S1. Cattle-Weighted Alfalfa Yield Change by Local Alfalfa Supply per Head of Cattle**
+**Table S1. Regression Coefficients and National Yield Changes When the Constraints Are Removed**
 :::
 
 ```{r tableS1}
+ft_tab(objs$constraint_checks$tab, measure = 9, first_col = 0.25)
+```
+
+::: {custom-style="Exhibit Note"}
+*Notes: Alfalfa, `r objs$window_selection$chosen_months`-month season, national model. The †† marks the preferred model, which fixes the lower threshold at `r fmt_degC(objs$knots$lower)`, limits the upper threshold to 13–40°C, keeps the thresholds at least 3°C apart, and restricts the signs of the three slopes (Equation 4). In the last column the slopes are unrestricted and the thresholds must only stay in order (1°C apart) and inside the observed temperatures. Coefficients and standard errors are reported ×1000. Significance levels: \* p<0.10, \*\* p<0.05, \*\*\* p<0.01; a coefficient whose 95 percent interval reaches zero carries no star. Standard errors (parentheses) and 95 percent intervals (brackets) are from the year-block bootstrap (100 draws). Yield changes are relative to the 1991–2020 baseline and are computed as in the main results: each county takes its cluster’s estimates, re-estimated under the same constraints, and counties are averaged by alfalfa acres or by cattle inventory. With all constraints removed, some cluster thresholds settle at implausible values, so that column should be read with caution.*
+:::
+
+```{=openxml}
+<w:p><w:pPr><w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="326"/></w:sectPr></w:pPr></w:p>
+```
+
+::: {custom-style="Exhibit Title"}
+**Table S2. Cattle-Weighted Alfalfa Yield Change by Local Alfalfa Supply per Head of Cattle**
+:::
+
+```{r tableS2}
 ft_tab(objs$cattle_exposure$tab_s1, measure = 6.5, first_col = 0.22)
 ```
 
@@ -183,11 +201,25 @@ ft_tab(objs$cattle_exposure$tab_s1, measure = 6.5, first_col = 0.22)
 \newpage
 
 ::: {custom-style="Exhibit Image"}
-![Figure S3](../output/exhibits/associations.png){width=6.5in}
+![Figure S3](../output/exhibits/constraint_checks.png){width=5.4in}
 :::
 
 ::: {custom-style="Exhibit Title"}
-**Figure S3. Decomposition of cattle-inventory responsiveness into own-county and neighboring production**
+**Figure S3. Temperature response of U.S. alfalfa yields when the constraints are removed**
+:::
+
+::: {custom-style="Exhibit Note"}
+*Notes: National model, `r objs$window_selection$chosen_months`-month season; the estimates are in Table S1. The green line and band repeat the preferred model of Figure 2 and its 95 percent bootstrap interval. Removing the sign restriction on the low, middle, or high slope, one at a time, gives the same curve. Bars show average exposure to each temperature.*
+:::
+
+\newpage
+
+::: {custom-style="Exhibit Image"}
+![Figure S4](../output/exhibits/associations.png){width=6.5in}
+:::
+
+::: {custom-style="Exhibit Title"}
+**Figure S4. Decomposition of cattle-inventory responsiveness into own-county and neighboring production**
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -197,11 +229,11 @@ ft_tab(objs$cattle_exposure$tab_s1, measure = 6.5, first_col = 0.22)
 \newpage
 
 ::: {custom-style="Exhibit Image"}
-![Figure S4](../output/exhibits/predicted_county_impacts_availability.png){width=6.0in}
+![Figure S5](../output/exhibits/predicted_county_impacts_availability.png){width=6.0in}
 :::
 
 ::: {custom-style="Exhibit Title"}
-**Figure S4. Predicted county-level alfalfa availability impacts by warming scenario**
+**Figure S5. Predicted county-level alfalfa availability impacts by warming scenario**
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -211,11 +243,11 @@ ft_tab(objs$cattle_exposure$tab_s1, measure = 6.5, first_col = 0.22)
 \newpage
 
 ::: {custom-style="Exhibit Image"}
-![Figure S5](../output/exhibits/predicted_county_impacts_cattle.png){width=6.0in}
+![Figure S6](../output/exhibits/predicted_county_impacts_cattle.png){width=6.0in}
 :::
 
 ::: {custom-style="Exhibit Title"}
-**Figure S5. Predicted county-level cattle inventory impacts by warming scenario**
+**Figure S6. Predicted county-level cattle inventory impacts by warming scenario**
 :::
 
 ::: {custom-style="Exhibit Note"}

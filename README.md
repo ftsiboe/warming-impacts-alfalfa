@@ -27,7 +27,7 @@ assess regional shifts relative to livestock-dense areas.
 ```
 data/          Inputs: processed NASS .rds panels, spatial representation, and
                raw PRISM climate/weather .rds (one file per year, 1950–2024).
-scripts/       Numbered analysis pipeline (000–009, 100, 101, 200) + article layer (300–302,
+scripts/       Numbered analysis pipeline (000–010, 100, 101, 200) + article layer (300–302,
                run_article.R) + HPC .sbatch job files.
   helpers/     Reusable R functions (panel construction, knot estimator, figure
                theme and export, NASS download, environment setup).
@@ -66,10 +66,12 @@ Sourced from the repository root, in order:
   `summary_cattle.rds`).
 - `100_WarmingImpactsAlfalfa_exhibits.R`: figures & tables (`output/exhibits/`).
 - `101_WarmingImpactsAlfalfa_cattle_exposure.R`: cattle exposure to yield losses, Figure 6.
+- `010_WarmingImpactsAlfalfa_constraint_checks.R`: results with each NLS constraint removed, Table S1
+  and Figure S3 (runs after `008`).
 - `200_WarmingImpactsAlfalfa_study_releases.R`: packaged release archive.
 
 The constrained NLS estimator, `estimate_piecewise_degree_days()`, is in the
-rAgroClimate package. Scripts `004`, `005`, `006` and `100` load it
+rAgroClimate package. Scripts `004`, `005`, `006`, `010` and `100` load it
 from a local copy: beside the project folder on Beocat, in the GitHub packages folder on the PC.
 
 ## Reproducing
@@ -101,8 +103,10 @@ the prose from a single JSON file, so nothing is hard-coded:
 - `scripts/300_article_helpers.R`: paths, constants, formatting helpers.
 - `scripts/301_article_objects.R`: builds `narrative/article_objects.json`.
 - `scripts/302_render_article.R`: knits the master to `.docx` + `.html`.
-- `scripts/run_article.R`: runs 300 → 301 → 302; toggles at the top re-run `004`–`009`,
-  `100` and `101` first.
+- `scripts/303_submission_files.R`: builds the submission files (blinded manuscript, cover letter,
+  title page) in `submissions/`.
+- `scripts/run_article.R`: runs 300 → 301 → 302 → 303; toggles at the top re-run `004`–`009`,
+  `100`, `101` and `010` first.
 
 Prose is split into `narrative/sections/*.Rmd` (`00_abstract`, `00a_acknowledgment`,
 `01_introduction`, `02_data`, `03_methods`, `04_results`, `05_discussion_conclusions`,
@@ -116,13 +120,7 @@ source("scripts/run_article.R")
 
 ## Open issues
 
-- Kemper et al. (2012): the 70 percent pastureland and $100 per cow figures are not verified against
-  the report.
-- The 10°C lower threshold has no citation.
-- IPCC (1994): page support for the 19th-century baseline sentence in Section 4.2 is not located.
-- Hay-cover classes "36 and 37" in Section 2 are not checked against commodity code 332, which `002` uses.
-- `007` takes logs as log(x + 1e-9), so counties with zero production or cattle enter as extreme
-  values; the paper does not say so.
+- The sentence in Section 4.2 that the 19th century would be the ideal baseline is the authors' own; IPCC (1994, Section 6.1.1) supports only the sentence before it.
 - "Less than 0.1 percent of baseline alfalfa acreage" in Section 3.1 is typed by hand.
 - The upper thresholds of the Southern and Desert clusters are imprecise.
 - Reference metadata is only partly verified.

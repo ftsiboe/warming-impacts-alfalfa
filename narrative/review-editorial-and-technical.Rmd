@@ -1,0 +1,298 @@
+---
+title: "Publication-readiness review: Climate Warming, Alfalfa Yields, and the Geographic Exposure of United States Cattle Production"
+date: "December 31, 2026"
+output: html_document
+---
+
+# How to read this file
+
+Master audit trail for the review of the manuscript as rendered on December 31, 2026 (12:53).
+Phases A to J were run in order. **No manuscript text or exhibit was changed during this review.**
+The authors' standing rule is that rendered prose changes only with approval, so every edit below
+is a proposal (P1 to P7), including those the review prompt would allow to be applied directly.
+Earlier on the same day, before this review, a citation audit and a set of constraint checks were
+completed and approved; they are summarised in Phase I and the change log.
+
+# Phase A. Source inventory
+
+| Source | Role | Status |
+|---|---|---|
+| `narrative/sections/00_abstract.Rmd` to `05_discussion_conclusions.Rmd` | Narrative (about 8,200 words) | Current |
+| `narrative/sections/98_tables_and_figures.Rmd` | Exhibit titles, notes, page sections | Current |
+| `narrative/article_warming_effects_alfalfa.Rmd` | Master file | Current |
+| `narrative/article_objects.json` (from `scripts/301_article_objects.R`) | Every inline number | Rebuilt 12:53 |
+| `narrative/article_warming_effects_alfalfa.docx`, `_blinded.docx` | Rendered manuscript | 12:53; authority for Phases B, C, J |
+| `narrative/references.bib` | 36 references | Current |
+| `scripts/004` to `010`, `100`, `101` | Estimation, summaries, exhibits | Current |
+| `output/summary/*.rds`, `output/exhibits/` | Data outputs and figures | Current |
+| `submissions/001-ajae/r0/` | Blinded manuscript, cover letter, title page | Manuscript PDF not yet made |
+| Cited works | 32 of 33 held as files in the authors' literature library | Xie et al. (2022) not held |
+
+Notes on the inventory:
+
+- No rendered PDF from Word exists. Pagination was checked on a LibreOffice conversion of the
+  rendered `.docx`, which sets equations poorly and may paginate differently from Word.
+- Author comments in the `.Rmd` files (14, from JT, WD and FT) were left in place and are not rendered.
+- The previous review file was deleted in an earlier clean-up; this file replaces it.
+- Outlet requirements (AJAE page size, line spacing, figure resolution, exhibit placement) were not
+  re-confirmed for this review.
+
+# Phase B. Cross-references
+
+All 16 exhibits exist and every in-text reference points to an existing exhibit. Order of first mention:
+
+Figure 1, Table 1, Figure S1, Table 2, Figure 2, Figure S2, Figure 3, Figure 4, **Table S2, Figure S6**,
+Figure S3, Figure 5, Figure S4, Figure S5, Figure 6, **Table S1**.
+
+| Location | Current | Problem | Source | Proposal |
+|---|---|---|---|---|
+| Results 4.2 | Table S2, Figure S6 | Cited before Table S1 and Figures S3 to S5; supplementary numbering no longer follows order of mention. Introduced on December 31 with the constraint checks. | Section `.Rmd` files | **P1.** Renumber: Table S2 becomes S1, Table S1 becomes S2; Figure S6 becomes S3, and S3, S4, S5 become S4, S5, S6; reorder the supplement to match. |
+
+Equations (1), (2), (4) and (8) are referenced by number and exist. Panel references (Figure 1 a to d,
+Figure 6 a to c) match the exhibits. No section-number references are used.
+
+# Phase C. Exhibit narration
+
+| Exhibit | Discussed? | Relevant manuscript text | Notable patterns missed | Verdict | Placement | Suggestion |
+|---|---|---|---|---|---|---|
+| Table 1 | Yes | "Table 1 presents summary statistics for this sample" | None | Adequate; mechanical opening | Fine | Lead with the dispersion finding |
+| Table 2 | Yes | "The estimates of Equation (2) are presented in Table 2." | None | Strong interpretation, weak opening | Fine | Open with the stable threshold across windows |
+| Figure 1 | Yes | "Figure 1, panels (a) to (d), depicts the spatial distribution" | None | Adequate; mechanical opening | Fine | Lead with the mismatch between alfalfa and cattle locations |
+| Figure 2 | Yes | "In the preferred window (Figure 2), exposure from 10°C to 22.5°C carries a positive coefficient" | None | Strong; preserve | Fine | None |
+| Figure 3 | Yes | "Figure 3 partitions the country into four agro-climatic clusters" | None | Strong; preserve | Fine | None |
+| Figure 4 | Yes | "a 1°C warming scenario produces an average 1.5 percent decrease" | None | Strong; long state-by-state lists | Fine | None required |
+| Figure 5 | Yes | "Figure 5 maps the resulting baseline availability (panel a) alongside the overall responsiveness" | None | Adequate | Fine | None |
+| Figure 6 | Yes | "Panel (a) summarizes this comparison in a single number for each warming scenario" | None | Strong; preserve as the model | Fine | None |
+| Table S1 | Yes | "Table S1 asks whether the counties that lose the most have local alfalfa to fall back on" | None | Strong; preserve | Fine | None |
+| Table S2 | Yes | "The constraints in Equation (4) do not drive these losses." | None | Strong | See P1 | None |
+| Figure S1 | Yes | "Figure S1 plots the year-by-year distribution of these variables" | None | Adequate | Fine | None |
+| Figure S2 | Partial | "the sign agrees with the consensus for the typical county in ... percent of specifications (Figure S2)" | None material | Thin, acceptable for a diagnostic | Fine | None |
+| Figure S3 | Yes | "Figure S3 decomposes this dependence into its two production channels" | None | Adequate | Fine | None |
+| Figure S4 | Yes | "Figure S4 maps the predicted county-level change in alfalfa availability" | None | Adequate | Fine | None |
+| Figure S5 | Yes | "average cattle-inventory reductions of ... (Figure S5)" | None | Adequate | Fine | None |
+| Figure S6 | Yes | "estimating the lower threshold moves the upper threshold from 22.5 to 20.7°C (Table S2, Figure S6)" | None | Adequate | See P1 | None |
+
+**High priority:** none. No exhibit is orphaned or missing its central finding.
+**Moderate priority:** three mechanical openings (Table 1, Table 2, Figure 1); see P5.
+**Strong, preserve:** Figures 2, 3 and 6, and Table S1.
+
+# Phase D. Numbers
+
+Every reported estimate is read from `article_objects.json`, and `301_article_objects.R` stops the
+build if a stated claim fails (for example, significance in all six windows, the cattle-weighted loss
+exceeding the acreage-weighted loss in every draw, the preferred model giving the smallest losses).
+Numbers typed by hand were checked against outputs or code:
+
+| Claim | Check | Result |
+|---|---|---|
+| Massachusetts turns negative by 2°C; Maine, Vermont, Washington still gain at 3°C | `impact_state` | Supported (MA −0.07 at +2°C; ME +3.9, VT +2.6, WA +4.7 at +3°C) |
+| Sharpest +1°C declines in Florida, Louisiana, Texas, Mississippi, South Carolina | `impact_state` | Supported; these are the five most negative states |
+| Michigan, Wisconsin, Minnesota close to zero | `impact_state` | Supported (+0.3, +0.1, −0.2) |
+| Northeast "evenly split" | `county_share` | Supported (118 of 244) |
+| Texas: less than 1 percent of alfalfa acres | `state_share` | Supported (0.8) |
+| Interval at +0.5°C "just includes zero" | `impact_hi` | Supported (upper end +0.07) |
+| More degree days below 10°C than between thresholds | `summary` | Supported (1,601; 1,289; 283) |
+| Cluster counts screened four to twenty; minimum 25 counties | `005` (`K_grid <- 4:20`, `min_cluster <- 25L`) | Supported |
+| Fifty specifications | `007` (10 distance presets × 5 kernels) | Supported |
+| Thresholds at least 3°C apart; search 13 to 40°C; 100 draws | `006` | Supported |
+| Figures taken from cited sources (drought, heat stress, USDA 2019, IPCC) | Sources | Supported; see Phase I |
+
+Percent and percentage points are used correctly. Items not verifiable are in Section 3.
+
+# Phase E. Interpretation
+
+No directional claim or superlative contradicts the outputs. Causal wording was swept
+(caused, led to, drives, due to, impact of): the manuscript scopes its livestock results as
+"conditional on the estimated cross-sectional relationships rather than causally identified herd
+adjustments" and repeats that limit in the conclusion. "Impact" is used for simulated yield changes
+under uniform warming, which the methods define. No change proposed.
+
+# Phase F. Methods against code
+
+The constrained nonlinear least-squares description, the bootstrap, the cluster procedure, the warming
+simulation and the weighting scheme match the code. Three mismatches or gaps remain; all predate this review.
+
+| Item | Manuscript | Code | Severity |
+|---|---|---|---|
+| Hay cover weights | "alfalfa and other hay cover (classes 36 and 37)" | `002` filters `commodity_code %in% c(107, 332)` | Major: reconcile the two codings |
+| Logs in the availability model | Not stated | `007` uses log(x + 1e-9), so zero counties enter as extreme values | Major: disclose or handle zeros |
+| "Less than 0.1 percent of baseline alfalfa acreage" | Typed by hand | Not wired to an output | Minor |
+
+# Phase G. Editorial
+
+**Typography.** No em dashes; no hyphenated year ranges; no spaced en dashes. Clean.
+
+**Percent.** Narrative is clean. Three exhibit items use the percent sign:
+
+- Table S2 row labels end in "(%)" (`301`, lines 527 to 530). Introduced December 31. **P2.**
+- Figure S6 legend reads "95% confidence interval" (`010`). Introduced December 31. **P2.**
+- Figure 2 legend reads "95% confidence interval for \*\*" (`100`). Predates this review. **P2.**
+
+**Abbreviations.** NASS, PRISM and NOAA are each defined once in the main body and used afterwards.
+NRCS is introduced in the Acknowledgment and never reused there (minor; a one-time abbreviation).
+DDL, DDM and DDH are equation symbols.
+
+**Duplication.**
+
+| Locations | Wording | Classification | Recommendation |
+|---|---|---|---|
+| Abstract and Introduction | "percent of U.S. cattle are located in counties projected to experience alfalfa yield losses of at least 5 percent"; "climate risks to perennial forage production and the livestock systems that depend on it" | Permitted scaffolding, but near-verbatim | **P3.** Paraphrase the Introduction's version |
+| Introduction and Results 4.4 | "substantially understate the geographic exposure of U.S. cattle production to climate-induced alfalfa yield losses" | Near-verbatim duplication | **P3.** Keep in Results; shorten in the Introduction |
+
+No repeated roadmap, and no taxonomy defined twice.
+
+# Phase H. Register (report only)
+
+**H.1 Policy neutrality.** Clean. "Producers ... may increasingly need to source forage from more
+distant suppliers" describes a possible response and directs no one.
+
+**H.2 Product voice.** Not applicable. The main text does not mention a package or data product.
+
+**H.3 Metadiscourse.** Three evaluative instances in about 8,200 words, within budget.
+
+| # | Location | Verbatim | Proposed | Rationale |
+|---|---|---|---|---|
+| 1 | Abstract (JT's text) | "These findings reveal a striking geographic mismatch" | "These findings reveal a geographic mismatch" | Emphasis word; the numbers carry it |
+| 2 | Results 4.1 | "The striking exception is the Desert cluster" | "The exception is the Desert cluster" | Same |
+| 3 | Results 4.2 | "with Missouri and Kansas notably impacted by" | "with Missouri and Kansas impacted by" | Same |
+
+**Keep list.** "should be read as conditional on continued irrigation" (Methods) and "should not be
+interpreted on its own" (Results) are claim-scoping statements. "Surprisingly little is known" and
+"an important gap" in the Abstract are borderline; recommended to keep, as the contribution statement.
+Counts: Abstract 1, Results 2, all other sections clean. Net change if P4 is applied: −3 words.
+
+# Phase I. References (completed and approved earlier on December 31)
+
+All 36 cited works were checked for existence, bibliographic accuracy and claim fidelity. 32 of the 33
+that are documents were read from the file itself; the rest from publisher or repository records.
+
+| Problem found | Category | Correction (applied with approval) |
+|---|---|---|
+| Footnote said the limited evidence "points to adverse effects"; Gauly et al. (2013) expect forage yields to rise | Claim-source mismatch | Footnote reworded |
+| Zhang et al. (2017): first author entered as Pengfei | Bibliographic error | Corrected to Peng |
+| Simmons and Rizek (1966): end page missing | Bibliographic error | Now 1455 to 1463 (JSTOR cover page) |
+| IPCC (1994): report number typed with a letter O | Bibliographic error | Corrected |
+| "Major feed grains" for studies of wheat and rice | Overgeneralization | Now "major grain crops" |
+| Lower threshold of 10°C had no source | Missing citation | Oregon State (2016) and Sharratt et al. (1989) added; values confirmed in the article |
+
+Remaining, by author decision: the 1991 to 2020 baseline is attributed to NOAA without a citation, and
+the sentence that the 19th century would be the ideal baseline is the authors' own (IPCC 1994, Section
+6.1.1, supports only the sentence before it).
+
+# Phase J. Exhibit presentation (report only)
+
+Taken from the rendered `.docx`. "One page" was judged on a LibreOffice conversion, not on Word.
+
+| Exhibit | Orientation | Rendered size (in) | One page | Note words | Effective dpi | Issue |
+|---|---|---|---|---|---|---|
+| Table 1 | Portrait | 6.5 wide | Yes | 13 | n/a | None |
+| Table 2 | Landscape | 9.0 wide | Yes | 113 | n/a | None |
+| Figure 1 | Portrait | 6.5 × 4.55 | Yes | 65 | 462 | None |
+| Figure 2 | Portrait | 6.3 × 7.05 | Yes | 67 | 319 | Percent sign in legend (P2) |
+| Figure 3 | Landscape | 8.4 × 5.17 | Yes | 75 | 464 | None |
+| Figure 4 | Landscape | 7.9 × 5.17 | Yes | 66 | 494 | None |
+| Figure 5 | Portrait | 5.3 × 7.34 | Yes | 50 | 368 | None |
+| Figure 6 | Portrait | 6.4 × 6.30 | Yes | 167 | 305 | Longest note; see P6 |
+| Table S1 | Portrait | 6.5 wide | Yes | 34 | n/a | None |
+| Table S2 | Landscape | 9.0 wide | Yes | 171 | n/a | Percent sign in row labels (P2); long note (P6) |
+| Figure S1 | Portrait | 5.4 × 7.42 | Yes | 37 | 444 | None |
+| Figure S2 | Portrait | 6.5 × 3.90 | Yes | 45 | 346 | None |
+| Figure S3 | Portrait | 6.5 × 4.33 | Yes | 41 | 415 | None |
+| Figure S4 | Portrait | 6.0 × 7.50 | Yes | 40 | 400 | None |
+| Figure S5 | Portrait | 6.0 × 7.50 | Yes | 37 | 400 | None |
+| Figure S6 | Portrait | 5.4 × 6.04 | Yes | 55 | 372 | Percent sign in legend (P2) |
+
+- Section sequence: portrait (text, Table 1), landscape (Table 2), portrait (Figures 1 and 2), landscape
+  (Figure 3), landscape (Figure 4), portrait (Figures 5 and 6, Table S1), landscape (Table S2), portrait
+  (Figures S1 to S6). It matches the intended structure, and no blank page was found.
+- Table widths equal the text measure of their pages (6.5 and 9.0 inches). No overflow.
+- The "Exhibit Note" style is defined in the rendered file: 9 point, single spaced, kept together.
+- All figures are at or above 300 dpi at the size displayed. None reaches 600 dpi, which some outlets
+  ask for line art.
+
+**Predates this review:** the Figure 2 legend's percent sign. **Introduced December 31:** the percent
+signs in Table S2 and Figure S6, and the supplementary numbering order (P1).
+**Notes left unchanged:** all. The two longest (Figure 6, Table S2) are almost entirely basis,
+definition and caveat; P6 lists the two clauses that could go.
+**Not verified:** pagination and equation rendering in Word, since no Word-made PDF exists; AJAE's
+stated figure and layout requirements.
+
+# 1. Revised draft
+
+None. All edits are proposals awaiting approval.
+
+# 2. Change log
+
+| # | Location | Issue | Proposed revision | Reason | Source |
+|---|---|---|---|---|---|
+| P1 | Supplement; Results 4.2, 4.3, 4.4; Methods | Supplementary exhibits not numbered in order of mention | Renumber and reorder as in Phase B | Cross-reference order | Section files |
+| P2 | `301` lines 527 to 530; `010`; `100` | Percent sign in Table S2 labels and in the Figure 2 and S6 legends | "(percent)"; "95 percent confidence interval" | Style rule G.3.1 | Generating scripts |
+| P3 | Introduction, findings paragraph | Near-verbatim repeats of the Abstract and of Results 4.4 | Paraphrase the Introduction's two sentences | Duplication | 9-word phrase match |
+| P4 | Abstract; Results 4.1, 4.2 | Three emphasis words | Remove "striking" (twice) and "notably" | Register H.3 | Phase H table |
+| P5 | Data; Results 4.1 | Mechanical openings for Table 1, Table 2, Figure 1 | Lead each with its finding | Narration | Phase C table |
+| P6 | Notes to Figure 6 and Table S2 | Two clauses restate what the exhibit shows | Figure 6: drop the list of what each panel colour is where the legend shows it. Table S2: drop "The next four columns each remove one constraint." | Note discipline J.6 | Rendered notes |
+| P7 | Acknowledgment | NRCS defined and never reused | Spell out without the abbreviation | Abbreviation rule | Abbreviation sweep |
+
+# 3. Items requiring manual verification
+
+| Location | Issue | Checked | Needed |
+|---|---|---|---|
+| Data, hay cover | Text says classes 36 and 37; `002` uses commodity codes 107 and 332 | Text and code | Author to confirm which coding built the weights, then align the text |
+| Methods 3.3 | log(x + 1e-9) not disclosed | `007` | Author decision: disclose, or drop zero counties |
+| Methods 3.1 | "Less than 0.1 percent of baseline alfalfa acreage" typed by hand | Not recomputed in this review | Compute from `nass_hay_production.rds` and wire to `301` |
+| Data, footnote | State growing-season date ranges | Not checked against `nass_hay_season_length.rds` | Compare the footnote with that file |
+| Introduction | Xie et al. (2022) | Abstract only | The article, by interlibrary loan |
+| Whole document | Pagination and equations as Word renders them | LibreOffice conversion only | Save the PDF from Word and inspect Equations 3, 4, 6 and each exhibit page |
+| Whole document | AJAE layout and figure requirements | Not confirmed | The journal's current author guidelines |
+
+# 6. High-priority issues before publication
+
+**Critical:** none.
+
+**Major**
+
+1. Hay cover classes in the text do not match the codes in `002`.
+2. The log(x + 1e-9) transformation is undisclosed.
+3. Supplementary exhibits are numbered out of order of mention (P1).
+
+**Minor**
+
+4. Percent signs in three exhibits (P2).
+5. Near-verbatim repetition between the Abstract, Introduction and Results 4.4 (P3).
+6. Three emphasis words (P4); three mechanical exhibit openings (P5); two note clauses (P6); NRCS (P7).
+7. The hand-typed "less than 0.1 percent".
+8. No Word-made PDF yet.
+
+# Final check
+
+| Area | Status |
+|---|---|
+| Evidence and numbers | Pass, with the hand-typed 0.1 percent outstanding |
+| Exhibits | Pass on narration; numbering order outstanding (P1) |
+| Methods and interpretation | Two disclosures outstanding (hay classes, log transformation) |
+| Editorial quality | Pass, with P3 |
+| Typography | Pass |
+| Numbers and percentages | Narrative passes; three exhibit items outstanding (P2) |
+| Abbreviations | Pass, with P7 |
+| Policy neutrality | Pass |
+| Register | Three instances reported (P4); nothing applied |
+| Exhibit presentation | Pass on the LibreOffice render; Word render not inspected |
+| References | Pass; one file not held (Xie et al. 2022) |
+
+# Decisions and edits after the review (December 31, 2026)
+
+Exhibit numbers in the phases above are those in force when the review ran. P1 has since renumbered
+the supplement: the constraint table is now Table S1 and its figure Figure S3; the per-head table is
+Table S2; the old Figures S3 to S5 are now S4 to S6.
+
+| Proposal | Decision | Status |
+|---|---|---|
+| P1 renumber the supplement | Approved | Applied in `98_tables_and_figures.Rmd`, `04_results.Rmd` and script comments; test render: 49 pages, exhibits in order, no blank page |
+| P2 percent signs | Approved | Applied in `301`, `010`, `100`. Figure S3 redrawn. **Figure 2 must be redrawn by running `100`** |
+| P3 paraphrase the Introduction | Approved | Applied |
+| P4 emphasis words | Approved for Results only | Applied (two words); the Abstract is unchanged |
+| P5 exhibit openings | Not selected | No change |
+| P6 note clauses | Approved | Applied: Table S1 note loses one sentence; Figure 6 note loses four colour labels |
+| P7 NRCS | Approved | Applied |
+| Hay cover coding | Investigated; text corrected | In `countySpatialWeights.rds`, code 107 is ALFALFA and code 332 is PASTURE (author's R output). The Data section now says "alfalfa and pasture cover" and no longer cites classes 36 and 37 |
+| log(x + 1e-9) | Count, then disclose | 370 of 3,100 counties have no reported alfalfa production (3.4 percent of U.S. cattle) and 10 have no cattle; disclosure sentence approved and added to Methods 3.3, with counts read from `301` |

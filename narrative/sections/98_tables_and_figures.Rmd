@@ -48,12 +48,12 @@ ft_tab(objs$coef$tab, measure = 9, first_col = 0.28)
 
 ## Figures
 
-::: {custom-style="Exhibit Image"}
-![Figure 1](../output/exhibits/spatial_Rep.png){width=6.5in}
-:::
-
 ::: {custom-style="Exhibit Title"}
 **Figure 1. Alfalfa and cattle producing areas in the U.S., 2002–2022**
+:::
+
+::: {custom-style="Exhibit Image"}
+![Figure 1](../output/exhibits/spatial_Rep.png){width=6.5in}
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -62,12 +62,12 @@ ft_tab(objs$coef$tab, measure = 9, first_col = 0.28)
 
 \newpage
 
-::: {custom-style="Exhibit Image"}
-![Figure 2](../output/exhibits/Nonlinear_Relation.png){width=6.3in}
-:::
-
 ::: {custom-style="Exhibit Title"}
 **Figure 2. Nonlinear relation between temperature and U.S. alfalfa yields, `r objs$summary$year_min`–`r objs$summary$year_max`**
+:::
+
+::: {custom-style="Exhibit Image"}
+![Figure 2](../output/exhibits/Nonlinear_Relation.png){width=6.3in}
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -78,12 +78,12 @@ ft_tab(objs$coef$tab, measure = 9, first_col = 0.28)
 <w:p><w:pPr><w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="326"/></w:sectPr></w:pPr></w:p>
 ```
 
-::: {custom-style="Exhibit Image"}
-![Figure 3](../output/exhibits/cluster_knot_outcomes.png){width=8.0in}
-:::
-
 ::: {custom-style="Exhibit Title"}
 **Figure 3. Agro-climatic clusters: estimated temperature thresholds and degree-day responses**
+:::
+
+::: {custom-style="Exhibit Image"}
+![Figure 3](../output/exhibits/cluster_knot_outcomes.png){width=8.0in}
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -94,12 +94,12 @@ ft_tab(objs$coef$tab, measure = 9, first_col = 0.28)
 <w:p><w:pPr><w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="326"/></w:sectPr></w:pPr></w:p>
 ```
 
-::: {custom-style="Exhibit Image"}
-![Figure 4](../output/exhibits/predicted_mean_and_county_impacts_yield.png){width=7.8in}
-:::
-
 ::: {custom-style="Exhibit Title"}
 **Figure 4. Predicted alfalfa yield impacts: national means and county-level detail**
+:::
+
+::: {custom-style="Exhibit Image"}
+![Figure 4](../output/exhibits/predicted_mean_and_county_impacts_yield.png){width=7.8in}
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -110,12 +110,12 @@ ft_tab(objs$coef$tab, measure = 9, first_col = 0.28)
 <w:p><w:pPr><w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/><w:docGrid w:linePitch="326"/></w:sectPr></w:pPr></w:p>
 ```
 
-::: {custom-style="Exhibit Image"}
-![Figure 5](../output/exhibits/availability_cattle.png){width=5.3in}
-:::
-
 ::: {custom-style="Exhibit Title"}
 **Figure 5. Baseline alfalfa availability and the responsiveness of cattle inventory to availability**
+:::
+
+::: {custom-style="Exhibit Image"}
+![Figure 5](../output/exhibits/availability_cattle.png){width=5.3in}
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -124,12 +124,12 @@ ft_tab(objs$coef$tab, measure = 9, first_col = 0.28)
 
 \newpage
 
-::: {custom-style="Exhibit Image"}
-![Figure 6](../output/exhibits/cattle_exposure.png){width=6.4in}
-:::
-
 ::: {custom-style="Exhibit Title"}
 **Figure 6. Alfalfa yield impacts and U.S. cattle inventory under uniform warming**
+:::
+
+::: {custom-style="Exhibit Image"}
+![Figure 6](../output/exhibits/cattle_exposure.png){width=6.4in}
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -172,12 +172,12 @@ ft_tab(objs$cattle_exposure$tab_s1, measure = 6.5, first_col = 0.22)
 
 \newpage
 
-::: {custom-style="Exhibit Image"}
-![Figure S1](../output/exhibits/regression_variables.png){width=5.4in}
-:::
-
 ::: {custom-style="Exhibit Title"}
 **Figure S1. Distribution of regression variables**
+:::
+
+::: {custom-style="Exhibit Image"}
+![Figure S1](../output/exhibits/regression_variables.png){width=5.4in}
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -186,12 +186,12 @@ ft_tab(objs$cattle_exposure$tab_s1, measure = 6.5, first_col = 0.22)
 
 \newpage
 
-::: {custom-style="Exhibit Image"}
-![Figure S2](../output/exhibits/sign_agreement.png){width=6.5in}
-:::
-
 ::: {custom-style="Exhibit Title"}
 **Figure S2. Cross-specification sign agreement of the cattle-inventory responsiveness estimate**
+:::
+
+::: {custom-style="Exhibit Image"}
+![Figure S2](../output/exhibits/sign_agreement.png){width=6.5in}
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -200,12 +200,12 @@ ft_tab(objs$cattle_exposure$tab_s1, measure = 6.5, first_col = 0.22)
 
 \newpage
 
-::: {custom-style="Exhibit Image"}
-![Figure S3](../output/exhibits/constraint_checks.png){width=5.4in}
-:::
-
 ::: {custom-style="Exhibit Title"}
 **Figure S3. Temperature response of U.S. alfalfa yields when the constraints are removed**
+:::
+
+::: {custom-style="Exhibit Image"}
+![Figure S3](../output/exhibits/constraint_checks.png){width=5.4in}
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -214,12 +214,12 @@ ft_tab(objs$cattle_exposure$tab_s1, measure = 6.5, first_col = 0.22)
 
 \newpage
 
-::: {custom-style="Exhibit Image"}
-![Figure S4](../output/exhibits/associations.png){width=6.5in}
-:::
-
 ::: {custom-style="Exhibit Title"}
 **Figure S4. Decomposition of cattle-inventory responsiveness into own-county and neighboring production**
+:::
+
+::: {custom-style="Exhibit Image"}
+![Figure S4](../output/exhibits/associations.png){width=6.5in}
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -228,12 +228,12 @@ ft_tab(objs$cattle_exposure$tab_s1, measure = 6.5, first_col = 0.22)
 
 \newpage
 
-::: {custom-style="Exhibit Image"}
-![Figure S5](../output/exhibits/predicted_county_impacts_availability.png){width=6.0in}
-:::
-
 ::: {custom-style="Exhibit Title"}
 **Figure S5. Predicted county-level alfalfa availability impacts by warming scenario**
+:::
+
+::: {custom-style="Exhibit Image"}
+![Figure S5](../output/exhibits/predicted_county_impacts_availability.png){width=6.0in}
 :::
 
 ::: {custom-style="Exhibit Note"}
@@ -242,12 +242,12 @@ ft_tab(objs$cattle_exposure$tab_s1, measure = 6.5, first_col = 0.22)
 
 \newpage
 
-::: {custom-style="Exhibit Image"}
-![Figure S6](../output/exhibits/predicted_county_impacts_cattle.png){width=6.0in}
-:::
-
 ::: {custom-style="Exhibit Title"}
 **Figure S6. Predicted county-level cattle inventory impacts by warming scenario**
+:::
+
+::: {custom-style="Exhibit Image"}
+![Figure S6](../output/exhibits/predicted_county_impacts_cattle.png){width=6.0in}
 :::
 
 ::: {custom-style="Exhibit Note"}

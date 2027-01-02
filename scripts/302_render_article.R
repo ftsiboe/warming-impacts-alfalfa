@@ -38,8 +38,15 @@ fix_docx <- function(docx) {
   }
 
   xml2::write_xml(x, f); out <- tempfile(fileext = ".docx")
-  zip::zip(out, files = list.files(tmp, all.files = TRUE, no.. = TRUE), root = tmp, mode = "mirror")
-  if (!file.copy(out, docx, overwrite = TRUE)) stop("302: could not write ", docx, " (is it open in Word?)", call. = FALSE)
+  # files only, [Content_Types].xml first: Word reports a package with folder entries as corrupted
+  # when it is opened by a script (303), although it opens by hand
+  parts <- list.files(tmp, recursive = TRUE, all.files = TRUE)
+  parts <- c("[Content_Types].xml", setdiff(parts, "[Content_Types].xml"))
+  zip::zip(out, files = parts, root = tmp, mode = "mirror", include_directories = FALSE)
+  # the synced project folder can hold a freshly written file for a few seconds; try for a minute
+  ok <- FALSE
+  for (i in 1:30) { ok <- suppressWarnings(file.copy(out, docx, overwrite = TRUE)); if (ok) break; Sys.sleep(2) }
+  if (!ok) stop("302: could not write ", docx, " (close it in Word, or wait for the folder to finish syncing)", call. = FALSE)
 }
 
 rmarkdown::render(

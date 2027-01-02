@@ -26,32 +26,46 @@ for (part in c("cover_letter", "title_page")) {
 
 #-----------------------------------------------
 # PDFs                                       ####
+# Word converts a copy in the temporary folder, not the file in the synced project folder, and every
+# step is written to pdf_log.txt in SUBMISSION_DIR, so a failure names the step and Word's message.
+pdf_log <- file.path(normalizePath(SUBMISSION_DIR), "pdf_log.txt")
+writeLines(paste("303 PDF log,", format(Sys.time())), pdf_log)
 docx_to_pdf <- function(docx) {
   docx <- normalizePath(docx); pdf <- sub("[.]docx$", ".pdf", docx)
   if (file.exists(pdf)) unlink(pdf)
+  tmp_docx <- file.path(tempdir(), basename(docx)); tmp_pdf <- sub("[.]docx$", ".pdf", tmp_docx)
+  file.copy(docx, tmp_docx, overwrite = TRUE); if (file.exists(tmp_pdf)) unlink(tmp_pdf)
+  cat("\n", basename(docx), "\n", sep = "", file = pdf_log, append = TRUE)
   if (.Platform$OS.type == "windows") {
-    ps <- tempfile(fileext = ".ps1"); q <- function(x) gsub("'", "''", x)
-    writeLines(c("$ErrorActionPreference = 'Stop'",
-                 sprintf("$src = '%s'; $dst = '%s'", q(docx), q(pdf)),
-                 "$w = New-Object -ComObject Word.Application; $w.Visible = $false; $w.DisplayAlerts = 0",
-                 "try {",
-                 "  $d = $w.Documents.Open($src, $false, $true)",
-                 "  $d.RemoveDocumentInformation(99)",
-                 "  try { $d.ExportAsFixedFormat($dst, 17, $false, 0, 0, 1, 1, 0, $false) } catch { $d.SaveAs2($dst, 17) }",
-                 "  $d.Close(0)",
-                 "} finally { $w.Quit() }"), ps)
+    ps <- tempfile(fileext = ".ps1"); q <- function(x) gsub("'", "''", normalizePath(x, mustWork = FALSE))
+    writeLines(c(
+      sprintf("$src = '%s'; $dst = '%s'; $log = '%s'", q(tmp_docx), q(tmp_pdf), q(pdf_log)),
+      "function Step($name, $block) { try { & $block; Add-Content $log \"  ${name}: ok\"; return $true } catch { Add-Content $log \"  ${name}: FAILED - $($_.Exception.Message)\"; return $false } }",
+      "$w = New-Object -ComObject Word.Application; $w.Visible = $false; $w.DisplayAlerts = 0",
+      "try {",
+      "  $script:d = $null",
+      "  if (Step 'open' { $script:d = $w.Documents.Open($src, $false, $true) }) {",
+      "    Step 'remove document properties' { $script:d.RemoveDocumentInformation(99) } | Out-Null",
+      "    if (-not (Step 'export to PDF' { $script:d.ExportAsFixedFormat($dst, 17, $false, 0, 0, 1, 1, 0, $false) })) {",
+      "      Step 'save as PDF' { $script:d.SaveAs2($dst, 17) } | Out-Null",
+      "    }",
+      "    Step 'close' { $script:d.Close(0) } | Out-Null",
+      "  }",
+      "} finally { $w.Quit() }"), ps)
     out <- suppressWarnings(system2("powershell", c("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", shQuote(ps)),
                                     stdout = TRUE, stderr = TRUE))
-    if (!file.exists(pdf)) message("303: Word could not convert ", basename(docx), ": ", paste(out, collapse = " "))
+    if (length(out)) cat("  powershell: ", paste(out, collapse = " | "), "\n", sep = "", file = pdf_log, append = TRUE)
   }
-  if (!file.exists(pdf)) {
+  if (!file.exists(tmp_pdf)) {
     so <- Sys.which(c("soffice", "libreoffice")); so <- so[nzchar(so)]
     if (!length(so)) so <- Filter(file.exists, "C:/Program Files/LibreOffice/program/soffice.exe")
     # LibreOffice sets equations badly, so it is used for the two letters only
     if (length(so) && !grepl("_MS[.]docx$", docx))
-      try(suppressWarnings(system2(so[[1]], c("--headless", "--convert-to", "pdf", "--outdir", shQuote(dirname(docx)), shQuote(docx)),
+      try(suppressWarnings(system2(so[[1]], c("--headless", "--convert-to", "pdf", "--outdir", shQuote(tempdir()), shQuote(tmp_docx)),
                                    stdout = FALSE, stderr = FALSE)), silent = TRUE)
   }
+  if (file.exists(tmp_pdf)) file.copy(tmp_pdf, pdf, overwrite = TRUE)
+  cat("  result: ", if (file.exists(pdf)) "PDF written" else "NO PDF", "\n", sep = "", file = pdf_log, append = TRUE)
   file.exists(pdf)
 }
 parts <- c("MS", "cover_letter", "title_page")
@@ -61,5 +75,5 @@ made  <- vapply(parts, function(part) docx_to_pdf(paste0(stem, "_", part, ".docx
 # Report                                     ####
 message("303: submission files in ", SUBMISSION_DIR)
 for (f in list.files(SUBMISSION_DIR, pattern = "[.](docx|pdf)$")) message("  ", f)
-if (any(!made)) warning("303: no PDF for ", paste(parts[!made], collapse = ", "),
-                        "; save from Word by hand (untick \"Document properties\")", call. = FALSE)
+if (any(!made)) warning("303: no PDF for ", paste(parts[!made], collapse = ", "), "; see ", pdf_log,
+                        ", or save from Word by hand (untick \"Document properties\")", call. = FALSE)
